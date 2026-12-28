@@ -69,7 +69,7 @@ What to report back if something fails:
 
 ## 6. Run the build check again
 
-Push your changes to `main` (or open a pull request). GitHub Actions runs **Build iOS app** on `macos-26`. A green check means the Swift code compiles for the iOS Simulator. It does not test Bluetooth.
+Push your changes to `main` (or open a pull request). GitHub Actions runs **Build iOS app** on `macos-15`. A green check means the Swift code compiles for the iOS Simulator. It does not test Bluetooth.
 
 ## 7. Check the docs pages
 

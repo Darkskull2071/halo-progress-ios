@@ -68,7 +68,7 @@ For App Store and TestFlight, follow [docs/RELEASE.md](docs/RELEASE.md).
 
 Every push that changes the app or `project.yml` runs [`.github/workflows/ios-build.yml`](.github/workflows/ios-build.yml):
 
-- Runner: `macos-26` with Xcode 26.6.
+- Runner: `macos-15` with Xcode 16.
 - Installs XcodeGen, generates `HaloProgress.xcodeproj`, and builds the app for the iOS Simulator with `CODE_SIGNING_ALLOWED=NO`.
 
 The build check proves that the code compiles. It cannot test Bluetooth or a real ring.
