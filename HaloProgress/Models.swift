@@ -251,6 +251,11 @@ struct MonthGroup: Identifiable {
     let days: [String]
 }
 
+struct EditorTarget: Identifiable {
+    let day: String
+    var id: String { day }
+}
+
 // MARK: - Backup
 
 struct BackupFile: Codable {
