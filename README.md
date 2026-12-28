@@ -68,7 +68,7 @@ For App Store and TestFlight, follow [docs/RELEASE.md](docs/RELEASE.md).
 
 Every push that changes the app or `project.yml` runs [`.github/workflows/ios-build.yml`](.github/workflows/ios-build.yml):
 
-- Runner: `macos-15` with Xcode 16.
+- Runner: `macos-26-intel` with Xcode 26. The build also checks that `PrivacyInfo.xcprivacy` is inside the app bundle.
 - Installs XcodeGen, generates `HaloProgress.xcodeproj`, and builds the app for the iOS Simulator with `CODE_SIGNING_ALLOWED=NO`.
 - Runs the unit tests on an iPhone Simulator. The tests check 20-byte packet framing, frame reassembly, the startup bundle, live heart-rate opcode 24, record decoding, sleep timelines, daily summaries, progress math, sample-data safety, and backup export.
 

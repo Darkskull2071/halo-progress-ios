@@ -18,7 +18,7 @@ First native iPhone version of Halo Progress.
 - Live "Check heart rate" action and "Find ring" action.
 - Privacy manifest that declares UserDefaults access (`CA92.1`), no tracking, and no collected data.
 - Privacy policy and support pages on GitHub Pages.
-- GitHub Actions build check on a macOS runner with Xcode, plus unit tests for the ring protocol, daily summaries, and progress math.
+- GitHub Actions build check on `macos-26-intel` with Xcode 26, plus unit tests for the ring protocol, daily summaries, progress math, sample-data safety, and backup export.
 - App Store listing text and release steps.
 
 ### Fixed

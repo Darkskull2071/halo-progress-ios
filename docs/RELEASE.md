@@ -69,7 +69,7 @@ What to report back if something fails:
 
 ## 6. Run the build check again
 
-Push your changes to `main` (or open a pull request). GitHub Actions runs **Build iOS app** on `macos-15`. It builds the app and runs the unit tests on an iPhone Simulator. A green check means the Swift code compiles and the protocol and progress tests pass. It does not test Bluetooth or a real ring.
+Push your changes to `main` (or open a pull request). GitHub Actions runs **Build iOS app** on `macos-26-intel` with Xcode 26. It builds the app, checks that the privacy manifest is bundled, and runs the unit tests on an iPhone Simulator. A green check means the Swift code compiles and the protocol, progress, and sample-data tests pass. It does not test Bluetooth or a real ring.
 
 ## 7. Check the docs pages
 
