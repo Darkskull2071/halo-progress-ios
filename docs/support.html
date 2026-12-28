@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halo Progress Support</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1d2b24;
+      line-height: 1.6;
+      background:
+        radial-gradient(900px 520px at 8% -4%, rgba(235, 213, 181, 0.6) 0%, transparent 62%),
+        radial-gradient(820px 600px at 96% 14%, rgba(213, 226, 204, 0.55) 0%, transparent 58%),
+        #f3ede3;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 36px 20px 64px; }
+    .card {
+      background: #fcf9f4;
+      border: 1px solid #e5dccf;
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(58, 44, 22, 0.06);
+    }
+    .eyebrow { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #636a63; }
+    h1 { margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, ui-serif, Georgia, serif; font-weight: 500; font-size: 38px; line-height: 1.08; letter-spacing: -0.02em; }
+    h2 { margin: 26px 0 8px; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, ui-serif, Georgia, serif; font-weight: 500; font-size: 22px; letter-spacing: -0.01em; }
+    p, li { font-size: 15px; color: #3d4a42; }
+    .meta { margin: 8px 0 0; font-size: 13px; color: #636a63; }
+    a { color: #8a5f22; font-weight: 600; }
+    ul, ol { padding-left: 22px; }
+    li { margin-bottom: 5px; }
+    .note { margin-top: 26px; padding: 16px 18px; border-radius: 18px; background: #fbf2e1; border: 1px solid #e9d4b2; color: #5f4822; font-size: 14px; }
+    footer { margin-top: 18px; text-align: center; font-size: 12px; color: #636a63; }
+    @media (max-width: 480px) {
+      main { padding: 20px 14px 44px; }
+      .card { padding: 22px 18px; border-radius: 22px; }
+      h1 { font-size: 31px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <p class="eyebrow">Halo Progress · Version 0.1.0</p>
+    <h1>Support</h1>
+    <p class="meta">Last updated: December 28, 2026</p>
+
+    <p>Halo Progress is an independent iPhone app that tries to read readings from a Halo Ring 4 over Bluetooth. It is not made by or connected to Halo or Coolwear.</p>
+
+    <h2>Before you start</h2>
+    <ul>
+      <li>You need an iPhone with iOS 17 or later.</li>
+      <li>Your ring should work in the LuckRing app first. Pair it there once before you try Halo Progress.</li>
+      <li>Keep the ring charged and near your iPhone.</li>
+    </ul>
+
+    <h2>Connect your ring</h2>
+    <ol>
+      <li>Open Halo Progress and finish setup.</li>
+      <li>Tap <strong>Connect your ring</strong> and allow Bluetooth.</li>
+      <li>Wait for the scan list. Rings that look like a Halo ring are marked <strong>Likely ring</strong>.</li>
+      <li>Tap your ring. Keep it still and close while the app connects.</li>
+    </ol>
+    <p>If your ring does not appear, open the LuckRing app and connect it there once. Then come back and scan again. Ring firmware often stops advertising while it is connected to another app.</p>
+
+    <h2>Sync your readings</h2>
+    <p>When the ring connects, the app starts a sync. A full sync can take 20 to 40 seconds because the app asks for each data type in turn. You can also tap <strong>Sync now</strong> on Today or in Settings.</p>
+    <p>Halo Progress does not sync while it is closed or fully in the background. It syncs when it connects, when you open it or bring it back, and when you tap Sync now.</p>
+
+    <h2>No readings after a sync</h2>
+    <ul>
+      <li>Keep the ring near the iPhone during the whole sync.</li>
+      <li>In Settings, turn on <strong>Heart rate logging</strong> and <strong>Blood oxygen logging</strong>. This tells the ring to record readings between syncs.</li>
+      <li>Some ring units or firmware versions may not answer some requests. Missing types stay empty instead of showing zero.</li>
+      <li>If the same reading is sent again, the app replaces it instead of adding it twice.</li>
+    </ul>
+
+    <h2>Try it without a ring</h2>
+    <p>Tap <strong>Explore with demo data</strong> on the first screen, or open <strong>Settings → Load sample data</strong>. To remove the sample logs, tap <strong>Clear sample data</strong> or <strong>Clear all logs</strong>. Real ring data clears sample data on its first sync.</p>
+
+    <h2>Check the connection</h2>
+    <ul>
+      <li><strong>Find ring</strong> asks the ring to buzz, if the ring supports it.</li>
+      <li><strong>Check heart rate</strong> asks for one live reading. It can take a few seconds. Keep the ring on your finger.</li>
+      <li><strong>Forget ring</strong> removes the saved ring and stops reconnecting.</li>
+    </ul>
+
+    <h2>Your data</h2>
+    <p>All logs stay on your iPhone. To keep a copy, tap <strong>Settings → Export backup</strong>. The backup is a plain JSON file. To clear everything, tap <strong>Clear all logs</strong> or delete the app.</p>
+
+    <h2>Not medical advice</h2>
+    <p>Halo Progress gives wellness estimates only. It is not a medical device and does not diagnose or treat any condition. Do not use it to make medical decisions. Talk to a health professional about your health.</p>
+
+    <h2>Known limits</h2>
+    <ul>
+      <li>The Bluetooth connection is unofficial and may stop working after a ring update.</li>
+      <li>The app may not work with every Halo Ring 4 unit. Version 0.1.0 has not yet been tested on a real Halo Ring 4.</li>
+      <li>Apple Health sync is not included yet.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>Need help or found a bug? Open an issue at <a href="https://github.com/Darkskull2071/halo-progress-ios/issues">github.com/Darkskull2071/halo-progress-ios/issues</a>. Please do not post personal health details in a public issue.</p>
+
+    <div class="note">Halo, Halo Ring, and LuckRing belong to their owners. Halo Progress is an independent project and is not affiliated with Halo or Coolwear.</div>
+  </div>
+  <footer>
+    <a href="privacy.html">Privacy Policy</a> · <a href="index.html">Halo Progress</a>
+  </footer>
+</main>
+</body>
+</html>
