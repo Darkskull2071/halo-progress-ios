@@ -46,7 +46,7 @@ enum RingConnectionState: Equatable {
 
 /// Collects decoded history records keyed by record time, then builds one value set per day.
 /// Keys make repeated frames safe: a replay replaces the same record and never doubles a day.
-private struct RingAccumulator {
+struct RingAccumulator {
     private struct DaySteps {
         var day: String
         var steps: Int
@@ -266,6 +266,7 @@ final class RingBLEManager: NSObject, ObservableObject {
     private var writeCharacteristic: CBCharacteristic?
     private var ready = false
     private var autoReconnect = false
+    private var manualDisconnect = false
     private var pendingScan = false
     private var pendingReconnect = false
     private var reconnectAttempts = 0
@@ -329,7 +330,7 @@ final class RingBLEManager: NSObject, ObservableObject {
 
     /// Call when the app comes back to the foreground.
     func onForeground() {
-        if hasSavedRing, state == .idle || state == .reconnecting {
+        if hasSavedRing, !manualDisconnect, state == .idle || state == .reconnecting {
             reconnect()
         } else if state == .connected, ready, historyType == nil,
                     (lastSyncDate == nil || Date().timeIntervalSince(lastSyncDate ?? .distantPast) > 120) {
@@ -340,6 +341,7 @@ final class RingBLEManager: NSObject, ObservableObject {
     // MARK: - Scanning
 
     func startScanning() {
+        manualDisconnect = false
         lastError = nil
         activateCentral()
         guard let central else { return }
@@ -400,6 +402,7 @@ final class RingBLEManager: NSObject, ObservableObject {
     /// Reconnect to the ring this app used before.
     func reconnect() {
         guard hasSavedRing else { return }
+        manualDisconnect = false
         activateCentral()
         pendingReconnect = true
         if central?.state == .poweredOn {
@@ -435,12 +438,14 @@ final class RingBLEManager: NSObject, ObservableObject {
         scanStopTask = nil
         central?.stopScan()
         autoReconnect = true
+        manualDisconnect = false
         lastError = nil
         reconnectAttempts = 0
 
         if let old = peripheral, old.identifier != target.identifier || old.state != .disconnected {
             central?.cancelPeripheralConnection(old)
         }
+        finishPartialSync()
         resetLinkState()
         peripheral = target
         target.delegate = self
@@ -461,6 +466,7 @@ final class RingBLEManager: NSObject, ObservableObject {
     // MARK: - User actions
 
     func disconnect() {
+        manualDisconnect = true
         autoReconnect = false
         pendingReconnect = false
         pendingScan = false
@@ -468,16 +474,20 @@ final class RingBLEManager: NSObject, ObservableObject {
         scanStopTask?.cancel()
         scanStopTask = nil
         central?.stopScan()
-        if state == .scanning { state = .idle }
+        let wasConnected = state == .connected
         if let peripheral {
             central?.cancelPeripheralConnection(peripheral)
-        } else {
-            resetLinkState()
-            state = .idle
         }
+        finishPartialSync()
+        resetLinkState()
+        if !wasConnected {
+            peripheral = nil
+        }
+        state = .idle
     }
 
     func forget() {
+        manualDisconnect = false
         autoReconnect = false
         pendingReconnect = false
         pendingScan = false
@@ -637,6 +647,18 @@ final class RingBLEManager: NSObject, ObservableObject {
         onSyncFinished?(aggregates)
     }
 
+    /// Save what arrived before a disconnect or Bluetooth loss, so a partial sync is not lost.
+    private func finishPartialSync() {
+        guard historyType != nil else { return }
+        let aggregates = accumulator.aggregates()
+        cancelHistory()
+        accumulator.reset()
+        if !aggregates.isEmpty {
+            lastSyncDate = Date()
+            onSyncFinished?(aggregates)
+        }
+    }
+
     private static func historyLabel(_ type: UInt8) -> String {
         switch type {
         case RingDataType.historySteps: return "activity"
@@ -664,8 +686,8 @@ final class RingBLEManager: NSObject, ObservableObject {
               let writeChar = writeCharacteristic,
               !writeQueue.isEmpty else { return }
 
-        let usesWithoutResponse = writeChar.properties.contains(.writeWithoutResponse) ||
-            !writeChar.properties.contains(.write)
+        // Prefer acknowledged writes if the ring offers them; use write-without-response only when it is the only option.
+        let usesWithoutResponse = !writeChar.properties.contains(.write)
 
         if usesWithoutResponse {
             while !writeQueue.isEmpty, peripheral.canSendWriteWithoutResponse {
@@ -828,8 +850,11 @@ final class RingBLEManager: NSObject, ObservableObject {
             pendingReconnect = false
             cancelReconnect()
             scanStopTask?.cancel()
+            scanStopTask = nil
+            finishPartialSync()
             resetLinkState()
             peripheral = nil
+            pendingReconnect = hasSavedRing && !manualDisconnect
             state = .idle
             if cbState == .poweredOff {
                 lastError = "Bluetooth is off. Turn Bluetooth on to connect your ring."
@@ -987,7 +1012,8 @@ final class RingBLEManager: NSObject, ObservableObject {
         pumpWrites()
     }
 
-    private func handleFailToConnect(_ error: Error?) {
+    private func handleFailToConnect(_ peripheral: CBPeripheral, error: Error?) {
+        guard self.peripheral?.identifier == peripheral.identifier else { return }
         lastError = error?.localizedDescription ?? "Could not connect to the ring."
         if autoReconnect {
             state = .reconnecting
@@ -1003,6 +1029,7 @@ final class RingBLEManager: NSObject, ObservableObject {
         guard self.peripheral?.identifier == peripheral.identifier else { return }
         let wasFailed: Bool
         if case .failed(_) = state { wasFailed = true } else { wasFailed = false }
+        finishPartialSync()
         resetLinkState()
         if autoReconnect {
             state = .reconnecting
@@ -1046,7 +1073,7 @@ extension RingBLEManager: CBCentralManagerDelegate {
         error: Error?
     ) {
         MainActor.assumeIsolated {
-            self.handleFailToConnect(error)
+            self.handleFailToConnect(peripheral, error: error)
         }
     }
 

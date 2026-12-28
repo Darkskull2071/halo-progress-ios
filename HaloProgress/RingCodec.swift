@@ -89,7 +89,7 @@ struct RingEncoder {
     }
 
     mutating func realHeartRate(on: Bool) -> RingFrame {
-        frame(.send, RingDataType.realHeartRate, [on ? 1 : 0])
+        frame(.send, RingDataType.realHeartRateToggle, [on ? 1 : 0])
     }
 
     mutating func setGoal(steps: Int) -> RingFrame {
@@ -300,7 +300,7 @@ struct RingDecoder {
             }
             guard index + 1 < entries.count else { continue }
             let delta = Int(entries[index + 1].time) - Int(entry.time)
-            let minutes = max(0, min(240, delta / 60))
+            let minutes = max(0, delta / 60)
             let stage: SleepStage = entry.type == 2 ? .deep : .light
             stages.append(contentsOf: repeatElement(stage, count: minutes))
         }

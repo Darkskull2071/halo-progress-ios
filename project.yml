@@ -50,13 +50,33 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
 
+  HaloProgressTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: HaloProgressTests
+    dependencies:
+      - target: HaloProgress
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.darkskull2071.haloprogress.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/HaloProgress.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HaloProgress"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
 schemes:
   HaloProgress:
     build:
       targets:
         HaloProgress: all
+        HaloProgressTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - HaloProgressTests
     profile:
       config: Release
     analyze:

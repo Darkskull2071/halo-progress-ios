@@ -17,8 +17,18 @@ First native iPhone version of Halo Progress.
 - Settings screen with ring controls, goals, profile, backup export, sample data, and privacy links.
 - Live "Check heart rate" action and "Find ring" action.
 - Privacy policy and support pages on GitHub Pages.
-- GitHub Actions build check on a macOS runner with Xcode.
+- GitHub Actions build check on a macOS runner with Xcode, plus unit tests for the ring protocol, daily summaries, and progress math.
 - App Store listing text and release steps.
+
+### Fixed
+
+- "Check heart rate" now sends the live heart-rate toggle opcode (24). Opcode 7 is only the incoming stream from the ring.
+- Sample data is an overlay. Showing it no longer erases saved logs, and a real ring sync leaves saved logs in place.
+- Manual Disconnect now stays disconnected until you tap Reconnect, Connect your ring, or reopen the app.
+- A partial sync now saves the readings that arrived before a disconnect or Bluetooth loss.
+- Writes prefer acknowledged writes when the ring offers them, and fall back to write-without-response when that is the only option.
+- Sleep segments use the full gap between sleep events, matching the reference decoder.
+- Bluetooth turning off and on again now reconnects to a saved ring automatically.
 
 ### Known limits
 

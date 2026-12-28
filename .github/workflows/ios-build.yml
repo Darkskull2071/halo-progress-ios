@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "HaloProgress/**"
+      - "HaloProgressTests/**"
       - "project.yml"
       - ".github/workflows/ios-build.yml"
   pull_request:
     paths:
       - "HaloProgress/**"
+      - "HaloProgressTests/**"
       - "project.yml"
       - ".github/workflows/ios-build.yml"
   workflow_dispatch:
@@ -50,3 +52,21 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Run unit tests on iOS Simulator
+        run: |
+          set -o pipefail
+          DEVICE_ID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No iPhone Simulator is available."
+            exit 1
+          fi
+          echo "Using iPhone Simulator $DEVICE_ID"
+          xcodebuild \
+            -project HaloProgress.xcodeproj \
+            -scheme HaloProgress \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            test

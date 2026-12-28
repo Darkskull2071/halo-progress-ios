@@ -34,6 +34,8 @@ enum RingDataType {
     static let historySteps: UInt8 = 5
     static let sleep: UInt8 = 6
     static let realHeartRate: UInt8 = 7
+    /// App-to-ring toggle that starts or stops the live heart-rate stream (the ring answers on `realHeartRate`).
+    static let realHeartRateToggle: UInt8 = 24
     static let historyHeartRate: UInt8 = 8
     static let settingsSync: UInt8 = 9
     static let findDevice: UInt8 = 11

@@ -18,8 +18,8 @@ struct TodayView: View {
                 if model.isDemo {
                     InfoBanner(
                         title: "Sample data",
-                        text: "These are example readings.",
-                        buttonTitle: "Clear"
+                        text: "These are example readings. Your own logs are kept.",
+                        buttonTitle: "Hide"
                     ) {
                         model.clearDemo()
                     }

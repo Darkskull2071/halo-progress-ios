@@ -10,8 +10,14 @@ final class AppModel: ObservableObject {
             applySettingsToRing()
         }
     }
-    @Published private(set) var logs: [String: DailyLog] = [:]
+    @Published private var storedLogs: [String: DailyLog] = [:]
+    @Published private var demoLogs: [String: DailyLog] = [:]
     @Published private(set) var isDemo = false
+
+    /// Logs shown in the app. Sample data is an overlay and never replaces saved logs.
+    var logs: [String: DailyLog] {
+        isDemo ? demoLogs : storedLogs
+    }
 
     let ring = RingBLEManager()
 
@@ -34,9 +40,12 @@ final class AppModel: ObservableObject {
 
         if let data = UserDefaults.standard.data(forKey: Keys.logs),
            let decoded = try? JSONDecoder().decode([String: DailyLog].self, from: data) {
-            logs = decoded.mapValues { $0.sanitized() }
+            storedLogs = decoded.mapValues { $0.sanitized() }
         }
         isDemo = UserDefaults.standard.bool(forKey: Keys.demo)
+        if isDemo {
+            demoLogs = DemoData.logs()
+        }
         isLoading = false
 
         applySettingsToRing()
@@ -68,14 +77,14 @@ final class AppModel: ObservableObject {
     }
 
     private func applyRing(_ aggregates: [RingAggregate]) {
-        guard !aggregates.isEmpty else { return }
         if isDemo {
-            logs = [:]
             isDemo = false
+            demoLogs = [:]
             persistDemo()
         }
+        guard !aggregates.isEmpty else { return }
         for aggregate in aggregates {
-            var log = logs[aggregate.day] ?? DailyLog(day: aggregate.day)
+            var log = storedLogs[aggregate.day] ?? DailyLog(day: aggregate.day)
             if let value = aggregate.sleepMinutes { log.sleepMinutes = value }
             if let value = aggregate.deepSleepMinutes { log.deepSleepMinutes = value }
             if let value = aggregate.steps { log.steps = value }
@@ -85,7 +94,7 @@ final class AppModel: ObservableObject {
             if let value = aggregate.skinTempC { log.skinTempC = value }
             if let value = aggregate.stress { log.stress = value }
             log.updatedAt = Date()
-            logs[aggregate.day] = log.sanitized()
+            storedLogs[aggregate.day] = log.sanitized()
         }
         persistLogs()
     }
@@ -101,45 +110,49 @@ final class AppModel: ObservableObject {
     }
 
     func saveLog(_ log: DailyLog) {
+        exitDemoIfNeeded()
         let clean = log.sanitized()
         if clean.hasData {
-            logs[clean.day] = clean
+            storedLogs[clean.day] = clean
         } else {
-            logs.removeValue(forKey: clean.day)
+            storedLogs.removeValue(forKey: clean.day)
         }
         persistLogs()
     }
 
     func deleteLog(day: String) {
-        logs.removeValue(forKey: day)
+        exitDemoIfNeeded()
+        storedLogs.removeValue(forKey: day)
         persistLogs()
     }
 
     func clearAllLogs() {
-        logs = [:]
-        if isDemo {
-            isDemo = false
-            persistDemo()
-        }
+        storedLogs = [:]
+        exitDemoIfNeeded()
         persistLogs()
+    }
+
+    private func exitDemoIfNeeded() {
+        guard isDemo else { return }
+        isDemo = false
+        demoLogs = [:]
+        persistDemo()
     }
 
     // MARK: - Demo data
 
     func loadDemo() {
         if !settings.onboarded { settings.onboarded = true }
-        logs = DemoData.logs()
+        demoLogs = DemoData.logs()
         isDemo = true
         persistDemo()
-        persistLogs()
     }
 
     func clearDemo() {
         guard isDemo else { return }
-        logs = [:]
         isDemo = false
+        demoLogs = [:]
         persistDemo()
-        persistLogs()
     }
 
     // MARK: - Progress helpers
@@ -159,7 +172,7 @@ final class AppModel: ObservableObject {
     // MARK: - Backup
 
     func exportBackupURL() -> URL? {
-        let backup = BackupFile(settings: settings, logs: logs)
+        let backup = BackupFile(settings: settings, logs: storedLogs)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
@@ -183,7 +196,7 @@ final class AppModel: ObservableObject {
     }
 
     private func persistLogs() {
-        if let data = try? JSONEncoder().encode(logs) {
+        if let data = try? JSONEncoder().encode(storedLogs) {
             UserDefaults.standard.set(data, forKey: Keys.logs)
         }
     }

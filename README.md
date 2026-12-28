@@ -20,7 +20,7 @@ This is a new app. It does not replace the web app in the `halo-progress` repo. 
 - Shows 7-day and 30-day charts on the Trends tab.
 - Shows grouped days and an edit/add sheet on the History tab.
 - Has a "Check heart rate" action and a "Find ring" action.
-- Includes sample data for trying the app without a ring and for App Store screenshots.
+- Includes sample data for trying the app without a ring and for App Store screenshots. Sample data never replaces your saved logs.
 
 ## Limits
 
@@ -34,7 +34,7 @@ This is a new app. It does not replace the web app in the `halo-progress` repo. 
 
 Requirements:
 
-- A Mac with **Xcode 26 or newer** (iOS 17 or later deployment target).
+- A Mac with **Xcode 16 or newer** (iOS 17 or later deployment target). Use the current Xcode, such as Xcode 26, for App Store uploads.
 - An iPhone with iOS 17 or later, and a USB cable for the first install.
 - [Homebrew](https://brew.sh) and XcodeGen:
 
@@ -70,8 +70,9 @@ Every push that changes the app or `project.yml` runs [`.github/workflows/ios-bu
 
 - Runner: `macos-15` with Xcode 16.
 - Installs XcodeGen, generates `HaloProgress.xcodeproj`, and builds the app for the iOS Simulator with `CODE_SIGNING_ALLOWED=NO`.
+- Runs the unit tests on an iPhone Simulator. The tests check 20-byte packet framing, frame reassembly, the startup bundle, live heart-rate opcode 24, record decoding, sleep timelines, daily summaries, and progress math.
 
-The build check proves that the code compiles. It cannot test Bluetooth or a real ring.
+The build check and tests prove that the code compiles and the logic passes. They cannot test Bluetooth or a real ring.
 
 The privacy and support pages in `docs/` publish to GitHub Pages through [`.github/workflows/docs.yml`](.github/workflows/docs.yml):
 
@@ -111,6 +112,10 @@ HaloProgress/
   PairingView.swift               Scan and connect screen
   SettingsView.swift              Ring, goals, profile, logging, data, links
   Assets.xcassets/                App icon (1024, no alpha) and accent colour
+HaloProgressTests/
+  RingProtocolTests.swift         Packet framing, encoder, decoder, sleep pages
+  RingAccumulatorTests.swift      Per-day steps, sleep, vitals, replay safety
+  ProgressMathTests.swift         Rings, recovery score, streaks, sanitizers
 project.yml                       XcodeGen project definition
 scripts/bootstrap.sh              Generates the Xcode project on a Mac
 docs/                             Privacy, support, App Store text, release steps

@@ -505,14 +505,14 @@ struct SettingsView: View {
                 Button {
                     model.clearDemo()
                 } label: {
-                    Label("Clear sample data", systemImage: "sparkles")
+                    Label("Hide sample data", systemImage: "sparkles")
                 }
                 .buttonStyle(SecondaryButtonStyle(compact: true))
             } else {
                 Button {
                     model.loadDemo()
                 } label: {
-                    Label("Load sample data", systemImage: "sparkles")
+                    Label("Show sample data", systemImage: "sparkles")
                 }
                 .buttonStyle(SecondaryButtonStyle(compact: true))
             }
