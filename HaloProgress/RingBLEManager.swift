@@ -1012,8 +1012,8 @@ final class RingBLEManager: NSObject, ObservableObject {
         pumpWrites()
     }
 
-    private func handleFailToConnect(_ peripheral: CBPeripheral, error: Error?) {
-        guard self.peripheral?.identifier == peripheral.identifier else { return }
+    private func handleFailToConnect(_ target: CBPeripheral, error: Error?) {
+        guard self.peripheral?.identifier == target.identifier else { return }
         lastError = error?.localizedDescription ?? "Could not connect to the ring."
         if autoReconnect {
             state = .reconnecting
@@ -1021,7 +1021,7 @@ final class RingBLEManager: NSObject, ObservableObject {
         } else {
             let message = lastError ?? "Could not connect to the ring."
             state = .failed(message)
-            peripheral = nil
+            self.peripheral = nil
         }
     }
 
