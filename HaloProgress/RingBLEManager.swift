@@ -296,7 +296,6 @@ final class RingBLEManager: NSObject, ObservableObject {
         RingDataType.sleep,
         RingDataType.historyHeartRate,
         RingDataType.historySpO2,
-        RingDataType.historyBloodPressure,
         RingDataType.historyHRV,
         RingDataType.historyTemperature,
         RingDataType.historyStress,
@@ -342,6 +341,14 @@ final class RingBLEManager: NSObject, ObservableObject {
 
     func startScanning() {
         manualDisconnect = false
+        // A scan for a new ring must win over any pending auto-reconnect to the old one.
+        autoReconnect = false
+        pendingReconnect = false
+        cancelReconnect()
+        if (state == .connecting || state == .reconnecting), let peripheral {
+            central?.cancelPeripheralConnection(peripheral)
+            self.peripheral = nil
+        }
         lastError = nil
         activateCentral()
         guard let central else { return }
@@ -371,6 +378,8 @@ final class RingBLEManager: NSObject, ObservableObject {
 
     private func beginScan() {
         guard let central, central.state == .poweredOn else { return }
+        cancelReconnect()
+        pendingReconnect = false
         isBluetoothOn = true
         pendingScan = false
         discovered = []
@@ -474,15 +483,12 @@ final class RingBLEManager: NSObject, ObservableObject {
         scanStopTask?.cancel()
         scanStopTask = nil
         central?.stopScan()
-        let wasConnected = state == .connected
         if let peripheral {
             central?.cancelPeripheralConnection(peripheral)
         }
         finishPartialSync()
         resetLinkState()
-        if !wasConnected {
-            peripheral = nil
-        }
+        peripheral = nil
         state = .idle
     }
 
@@ -640,23 +646,24 @@ final class RingBLEManager: NSObject, ObservableObject {
     }
 
     private func finishSync() {
-        let aggregates = accumulator.aggregates()
-        accumulator.reset()
-        lastSyncDate = Date()
-        syncStage = nil
-        onSyncFinished?(aggregates)
+        cancelHistory()
+        flushAccumulator(alwaysNotify: true)
     }
 
     /// Save what arrived before a disconnect or Bluetooth loss, so a partial sync is not lost.
     private func finishPartialSync() {
         guard historyType != nil else { return }
-        let aggregates = accumulator.aggregates()
         cancelHistory()
+        flushAccumulator(alwaysNotify: false)
+    }
+
+    private func flushAccumulator(alwaysNotify: Bool) {
+        let aggregates = accumulator.aggregates()
         accumulator.reset()
-        if !aggregates.isEmpty {
-            lastSyncDate = Date()
-            onSyncFinished?(aggregates)
-        }
+        guard alwaysNotify || !aggregates.isEmpty else { return }
+        lastSyncDate = Date()
+        syncStage = nil
+        onSyncFinished?(aggregates)
     }
 
     private static func historyLabel(_ type: UInt8) -> String {
@@ -665,7 +672,6 @@ final class RingBLEManager: NSObject, ObservableObject {
         case RingDataType.sleep: return "sleep"
         case RingDataType.historyHeartRate: return "heart rate"
         case RingDataType.historySpO2: return "blood oxygen"
-        case RingDataType.historyBloodPressure: return "blood pressure"
         case RingDataType.historyHRV: return "HRV"
         case RingDataType.historyTemperature: return "temperature"
         case RingDataType.historyStress: return "stress"
@@ -761,7 +767,7 @@ final class RingBLEManager: NSObject, ObservableObject {
             accumulator.addTemperature(celsius: celsius, timestamp: unix(timestamp))
         case .stress(let value, let timestamp):
             accumulator.addStress(value: value, timestamp: unix(timestamp))
-        case .bloodPressure, .heartRateComplete, .unknown:
+        case .heartRateComplete, .unknown:
             break
         }
     }
@@ -808,7 +814,7 @@ final class RingBLEManager: NSObject, ObservableObject {
 
     private func scheduleReconnect() {
         cancelReconnect()
-        guard autoReconnect else { return }
+        guard autoReconnect, state != .scanning else { return }
         reconnectAttempts += 1
         let delay = min(8, 2 + reconnectAttempts)
         reconnectTask = Task { [weak self] in

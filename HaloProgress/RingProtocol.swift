@@ -41,7 +41,6 @@ enum RingDataType {
     static let findDevice: UInt8 = 11
     static let functionControl: UInt8 = 22
     static let historySpO2: UInt8 = 40
-    static let historyBloodPressure: UInt8 = 41
     static let historyHRV: UInt8 = 42
     static let realHRV: UInt8 = 45
     static let realTemperature: UInt8 = 46

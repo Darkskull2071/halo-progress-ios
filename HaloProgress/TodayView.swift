@@ -260,12 +260,14 @@ struct TodayView: View {
                 .buttonStyle(PrimaryButtonStyle())
             }
 
-            Button {
-                editorTarget = EditorTarget(day: today)
-            } label: {
-                Label(log?.hasData == true ? "Edit today's log" : "Add today's log by hand", systemImage: "square.and.pencil")
+            if !model.isDemo {
+                Button {
+                    editorTarget = EditorTarget(day: today)
+                } label: {
+                    Label(log?.hasData == true ? "Edit today's log" : "Add today's log by hand", systemImage: "square.and.pencil")
+                }
+                .buttonStyle(SecondaryButtonStyle())
             }
-            .buttonStyle(SecondaryButtonStyle())
         }
         .padding(.top, 2)
     }
@@ -330,7 +332,8 @@ struct TodayView: View {
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(logged ? "Edit" : "Add") \(DayKey.longLabel(for: day))")
+                    .disabled(model.isDemo)
+                    .accessibilityLabel("Sample data for \(DayKey.longLabel(for: day))")
                 }
             }
             .padding(.top, 16)

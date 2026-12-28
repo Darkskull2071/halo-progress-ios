@@ -50,7 +50,7 @@ A free Apple ID can install the app on your own iPhone for a short trial period.
 1. Open the **LuckRing** app first and confirm the ring connects there. Close or leave it in the background.
 2. In Halo Progress, finish setup, then open **Settings → Connect your ring**.
 3. Keep the ring awake and close to the iPhone. Tap your ring in the list when it appears.
-4. Allow 20 to 40 seconds for the first sync. Watch the sync stage text in Settings.
+4. Allow 30 to 60 seconds for the first sync. Watch the sync stage text in Settings.
 5. Check:
    - Battery and firmware show up in the ring card.
    - Today shows sleep, steps, and recovery after the sync.

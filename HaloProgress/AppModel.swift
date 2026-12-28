@@ -21,6 +21,7 @@ final class AppModel: ObservableObject {
 
     let ring = RingBLEManager()
 
+    private let defaults: UserDefaults
     private var isLoading = true
     private var ringSubscription: AnyCancellable?
 
@@ -30,19 +31,20 @@ final class AppModel: ObservableObject {
         static let demo = "haloProgress.isDemo.v1"
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         var loadedSettings = UserSettings()
-        if let data = UserDefaults.standard.data(forKey: Keys.settings),
+        if let data = defaults.data(forKey: Keys.settings),
            let decoded = try? JSONDecoder().decode(UserSettings.self, from: data) {
             loadedSettings = decoded.sanitized()
         }
         settings = loadedSettings
 
-        if let data = UserDefaults.standard.data(forKey: Keys.logs),
+        if let data = defaults.data(forKey: Keys.logs),
            let decoded = try? JSONDecoder().decode([String: DailyLog].self, from: data) {
             storedLogs = decoded.mapValues { $0.sanitized() }
         }
-        isDemo = UserDefaults.standard.bool(forKey: Keys.demo)
+        isDemo = defaults.bool(forKey: Keys.demo)
         if isDemo {
             demoLogs = DemoData.logs()
         }
@@ -109,8 +111,9 @@ final class AppModel: ObservableObject {
         logs[DayKey.todayKey()]
     }
 
+    /// Saving is blocked while sample data is shown, so example values can never overwrite real logs.
     func saveLog(_ log: DailyLog) {
-        exitDemoIfNeeded()
+        guard !isDemo else { return }
         let clean = log.sanitized()
         if clean.hasData {
             storedLogs[clean.day] = clean
@@ -121,22 +124,15 @@ final class AppModel: ObservableObject {
     }
 
     func deleteLog(day: String) {
-        exitDemoIfNeeded()
+        guard !isDemo else { return }
         storedLogs.removeValue(forKey: day)
         persistLogs()
     }
 
     func clearAllLogs() {
+        guard !isDemo else { return }
         storedLogs = [:]
-        exitDemoIfNeeded()
         persistLogs()
-    }
-
-    private func exitDemoIfNeeded() {
-        guard isDemo else { return }
-        isDemo = false
-        demoLogs = [:]
-        persistDemo()
     }
 
     // MARK: - Demo data
@@ -191,17 +187,17 @@ final class AppModel: ObservableObject {
 
     private func persistSettings() {
         if let data = try? JSONEncoder().encode(settings) {
-            UserDefaults.standard.set(data, forKey: Keys.settings)
+            defaults.set(data, forKey: Keys.settings)
         }
     }
 
     private func persistLogs() {
         if let data = try? JSONEncoder().encode(storedLogs) {
-            UserDefaults.standard.set(data, forKey: Keys.logs)
+            defaults.set(data, forKey: Keys.logs)
         }
     }
 
     private func persistDemo() {
-        UserDefaults.standard.set(isDemo, forKey: Keys.demo)
+        defaults.set(isDemo, forKey: Keys.demo)
     }
 }

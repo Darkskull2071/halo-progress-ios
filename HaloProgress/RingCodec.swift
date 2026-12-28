@@ -118,7 +118,6 @@ enum RingDataEvent {
     case hrv(value: Double, timestamp: Date)
     case temperature(celsius: Double, timestamp: Date)
     case stress(value: Int, timestamp: Date)
-    case bloodPressure(systolic: Int, diastolic: Int, timestamp: Date)
     case heartRateComplete(Date)
     case unknown(UInt8, Data)
 }
@@ -153,9 +152,6 @@ struct RingDecoder {
 
         case RingDataType.historySpO2:
             return decodeSpO2History(payload)
-
-        case RingDataType.historyBloodPressure:
-            return decodeBloodPressure(payload)
 
         case RingDataType.historyHRV, RingDataType.realHRV:
             return decodeHRV(payload)
@@ -224,13 +220,6 @@ struct RingDecoder {
     private func decodeSpO2History(_ payload: [UInt8]) -> [RingDataEvent] {
         let items = records(payload, stride: 5)
         return items.map { .spo2(value: Double($0[4]), timestamp: ringDate($0)) }
-    }
-
-    private func decodeBloodPressure(_ payload: [UInt8]) -> [RingDataEvent] {
-        let items = records(payload, stride: 6)
-        return items.map {
-            .bloodPressure(systolic: Int($0[4]), diastolic: Int($0[5]), timestamp: ringDate($0))
-        }
     }
 
     private func decodeHRV(_ payload: [UInt8]) -> [RingDataEvent] {

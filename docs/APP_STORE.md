@@ -85,9 +85,9 @@ Add this to **Review Notes**:
 
 > Halo Progress pairs with a Halo Ring 4 over Bluetooth. No account or login is needed.
 >
-> To test without a physical ring: on the first screen tap "Explore with demo data", or open Settings and tap "Load sample data". Today, Trends, History, and Settings then show example readings.
+> To test without a physical ring: on the first screen tap "Explore with demo data", or open Settings and tap "Show sample data". Today, Trends, History, and Settings then show example readings. Sample data is read-only. Tap "Hide sample data" to return to your own logs.
 >
-> To test with a ring: open Settings, tap "Connect your ring", allow Bluetooth, keep the ring awake and nearby, and pick the ring in the scan list. Wait 20 to 40 seconds for the first sync. The ring should already be paired in the LuckRing app. "Check heart rate" tests a live reading.
+> To test with a ring: open Settings, tap "Connect your ring", allow Bluetooth, keep the ring awake and nearby, and pick the ring in the scan list. Wait 30 to 60 seconds for the first sync. The ring should already be paired in the LuckRing app. "Check heart rate" tests a live reading.
 >
 > Bluetooth uses an unofficial connection for the LuckRing app's service. Halo Progress is independent and is not made by Halo or Coolwear.
 >

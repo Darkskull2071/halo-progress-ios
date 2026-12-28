@@ -53,6 +53,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+      - name: Check privacy manifest is bundled
+        run: test -f build/DerivedData/Build/Products/Debug-iphonesimulator/HaloProgress.app/PrivacyInfo.xcprivacy
+
       - name: Run unit tests on iOS Simulator
         run: |
           set -o pipefail

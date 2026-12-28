@@ -25,6 +25,15 @@ struct HistoryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
+                if model.isDemo {
+                    InfoBanner(
+                        title: "Sample data",
+                        text: "These are example readings. Your own logs are kept.",
+                        buttonTitle: "Hide"
+                    ) {
+                        model.clearDemo()
+                    }
+                }
                 summary
                 if loggedDays.isEmpty {
                     emptyCard
@@ -43,12 +52,16 @@ struct HistoryView: View {
                             .padding(.horizontal, 2)
                             ForEach(group.days, id: \.self) { day in
                                 if let log = model.logs[day] {
-                                    Button {
-                                        editorTarget = EditorTarget(day: day)
-                                    } label: {
+                                    if model.isDemo {
                                         historyRow(day: day, log: log)
+                                    } else {
+                                        Button {
+                                            editorTarget = EditorTarget(day: day)
+                                        } label: {
+                                            historyRow(day: day, log: log)
+                                        }
+                                        .buttonStyle(.plain)
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -83,29 +96,31 @@ struct HistoryView: View {
                     .padding(.top, 2)
             }
             Spacer()
-            Button {
-                openNewLog()
-            } label: {
-                Label("Add", systemImage: "plus")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x1C2A22))
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 10)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(hex: 0xECD18F), Color(hex: 0xD9B265)],
-                            startPoint: .top,
-                            endPoint: .bottom
+            if !model.isDemo {
+                Button {
+                    openNewLog()
+                } label: {
+                    Label("Add", systemImage: "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Color(hex: 0x1C2A22))
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 10)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: 0xECD18F), Color(hex: 0xD9B265)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .stroke(Color(hex: 0xB07C2D).opacity(0.35), lineWidth: 1)
-                    )
+                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                .stroke(Color(hex: 0xB07C2D).opacity(0.35), lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 4)
             }
-            .buttonStyle(.plain)
-            .padding(.bottom, 4)
         }
     }
 

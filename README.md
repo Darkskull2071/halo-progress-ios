@@ -70,7 +70,7 @@ Every push that changes the app or `project.yml` runs [`.github/workflows/ios-bu
 
 - Runner: `macos-15` with Xcode 16.
 - Installs XcodeGen, generates `HaloProgress.xcodeproj`, and builds the app for the iOS Simulator with `CODE_SIGNING_ALLOWED=NO`.
-- Runs the unit tests on an iPhone Simulator. The tests check 20-byte packet framing, frame reassembly, the startup bundle, live heart-rate opcode 24, record decoding, sleep timelines, daily summaries, and progress math.
+- Runs the unit tests on an iPhone Simulator. The tests check 20-byte packet framing, frame reassembly, the startup bundle, live heart-rate opcode 24, record decoding, sleep timelines, daily summaries, progress math, sample-data safety, and backup export.
 
 The build check and tests prove that the code compiles and the logic passes. They cannot test Bluetooth or a real ring.
 
@@ -84,7 +84,7 @@ The privacy and support pages in `docs/` publish to GitHub Pages through [`.gith
 1. **Scan:** CoreBluetooth scans for nearby devices. Devices that advertise service `F618`, the `0xFF64` manufacturer ID, or ring-like names are marked **Likely ring**.
 2. **Connect:** The app connects, finds the `F618` service, turns on notifications on `B001`, and keeps `B002` for writes.
 3. **Handshake:** The app sends the startup TLV bundle (user info, clock, language, data switch, goals, pair flag), the auto-monitoring config, and requests firmware and battery.
-4. **History:** The app requests steps, sleep, heart rate, blood oxygen, blood pressure, HRV, temperature, and stress one type at a time. The ring streams frames back. The app acknowledges each frame so the ring can move on, and decodes it.
+4. **History:** The app requests steps, sleep, heart rate, blood oxygen, HRV, temperature, and stress one type at a time. The ring streams frames back. The app acknowledges each frame so the ring can move on, and decodes it.
 5. **Summarise:** Records are keyed by their time stamp so a replay never double-counts. The app turns them into per-day values and merges them into the local log for each day.
 6. **Live heart rate:** **Check heart rate** turns on the real-time stream, takes the first valid reading, then turns it off.
 
@@ -111,6 +111,7 @@ HaloProgress/
   LogEditorView.swift             Manual add/edit and delete
   PairingView.swift               Scan and connect screen
   SettingsView.swift              Ring, goals, profile, logging, data, links
+  PrivacyInfo.xcprivacy           Privacy manifest (UserDefaults reason CA92.1)
   Assets.xcassets/                App icon (1024, no alpha) and accent colour
 HaloProgressTests/
   RingProtocolTests.swift         Packet framing, encoder, decoder, sleep pages
@@ -124,6 +125,7 @@ docs/                             Privacy, support, App Store text, release step
 ## Privacy
 
 - Logs and settings are stored in `UserDefaults` on the device.
+- `HaloProgress/PrivacyInfo.xcprivacy` declares no tracking, no collected data, and only the UserDefaults required-reason API (`CA92.1`).
 - Profile values (age, sex, height, weight) are sent only to the ring over Bluetooth.
 - Backup files are plain JSON. They stay where you save or share them.
 - The app makes no network calls for your data. The only network use is opening the privacy or support links in Safari.

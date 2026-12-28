@@ -486,7 +486,7 @@ struct SettingsView: View {
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 11) {
             SectionTitle(eyebrow: "Your data", title: "Backup")
-            Text("Your logs stay in this app on this iPhone. Export a backup file before you change phones or clear the app.")
+            Text("Your logs stay in this app on this iPhone. Export a backup file to keep a separate copy of your real logs and settings.")
                 .font(.system(size: 12.5))
                 .foregroundStyle(Palette.muted)
                 .lineSpacing(2.5)
@@ -502,6 +502,10 @@ struct SettingsView: View {
             .buttonStyle(SecondaryButtonStyle(compact: true))
 
             if model.isDemo {
+                Text("Sample data is showing now. Your own logs are hidden and safe.")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Palette.ink2)
+                    .lineSpacing(2.5)
                 Button {
                     model.clearDemo()
                 } label: {
@@ -515,14 +519,14 @@ struct SettingsView: View {
                     Label("Show sample data", systemImage: "sparkles")
                 }
                 .buttonStyle(SecondaryButtonStyle(compact: true))
-            }
 
-            Button {
-                showClearConfirm = true
-            } label: {
-                Label("Clear all logs", systemImage: "trash")
+                Button {
+                    showClearConfirm = true
+                } label: {
+                    Label("Clear all logs", systemImage: "trash")
+                }
+                .buttonStyle(DangerButtonStyle())
             }
-            .buttonStyle(DangerButtonStyle())
         }
         .card(padding: 18)
     }

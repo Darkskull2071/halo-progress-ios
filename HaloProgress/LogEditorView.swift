@@ -259,17 +259,10 @@ struct LogEditorView: View {
             } else {
                 log.sleepMinutes = nil
             }
-            if let parsedSteps, let parsedRHR, let parsedHRV, let parsedStress {
-                log.steps = clampInt(parsedSteps, 0, 200000)
-                log.restingHeartRate = clampInt(parsedRHR, 20, 250)
-                log.hrv = clampInt(parsedHRV, 1, 400)
-                log.stress = clampInt(parsedStress, 1, 100)
-            } else {
-                log.steps = parsedSteps.map { clampInt($0, 0, 200000) }
-                log.restingHeartRate = parsedRHR.map { clampInt($0, 20, 250) }
-                log.hrv = parsedHRV.map { clampInt($0, 1, 400) }
-                log.stress = parsedStress.map { clampInt($0, 1, 100) }
-            }
+            log.steps = parsedSteps.map { clampInt($0, 0, 200000) }
+            log.restingHeartRate = parsedRHR.map { clampInt($0, 20, 250) }
+            log.hrv = parsedHRV.map { clampInt($0, 1, 400) }
+            log.stress = parsedStress.map { clampInt($0, 1, 100) }
             log.spo2 = parsedSpO2.map { min(100, max(50, $0)) }
             log.skinTempC = parsedTemp.map { min(45, max(25, $0)) }
             log.note = String(note.prefix(280))
