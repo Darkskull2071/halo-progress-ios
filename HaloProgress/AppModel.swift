@@ -19,6 +19,7 @@ final class AppModel: ObservableObject {
     }
 
     let ring = RingBLEManager()
+    let healthKit = HealthKitManager()
 
     private let defaults: UserDefaults
     private var isLoading = true
@@ -50,6 +51,7 @@ final class AppModel: ObservableObject {
         isLoading = false
 
         applySettingsToRing()
+        Task { await syncHealthKit() }
         ring.onSyncFinished = { [weak self] aggregates in
             self?.applyRing(aggregates)
         }
@@ -73,6 +75,21 @@ final class AppModel: ObservableObject {
             hrIntervalMinutes: settings.hrIntervalMinutes,
             spo2Enabled: settings.spo2MonitoringEnabled
         )
+    }
+
+    func syncHealthKit() async {
+        guard healthKit.isAvailable else { return }
+        _ = await healthKit.requestAuthorization()
+        let steps = await healthKit.fetchTodaySteps()
+        let sleep = await healthKit.fetchLastNightSleepMinutes()
+        let hr = await healthKit.fetchRestingHeartRate()
+        var log = storedLogs[DayKey.todayKey()] ?? DailyLog(day: DayKey.todayKey())
+        if let v = steps { log.steps = v }
+        if let v = sleep { log.sleepMinutes = v }
+        if let v = hr { log.restingHeartRate = v }
+        log.updatedAt = Date()
+        if log.hasData { storedLogs[log.day] = log.sanitized() }
+        persistLogs()
     }
 
     private func applyRing(_ aggregates: [RingAggregate]) {

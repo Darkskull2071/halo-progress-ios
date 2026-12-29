@@ -1,3 +1,5 @@
+import SwiftUI
+
 struct UserSettings: Codable, Equatable {
     var name: String = ""
     var sleepGoalHours: Double = 8.0
@@ -12,15 +14,43 @@ struct UserSettings: Codable, Equatable {
     var onboarded: Bool = false
     var coachConsentGiven: Bool = false
 
-    func sanitized() -> UserSettings {
-        var copy = self
-        copy.name = String(name.prefix(40))
-        copy.sleepGoalHours = min(12, max(5, (sleepGoalHours * 2).rounded() / 2))
-        copy.stepGoal = clampInt((stepGoal / 100) * 100, 1000, 100000)
-        copy.age = clampInt(age, 13, 100)
-        copy.heightCm = clampInt(heightCm, 120, 230)
-        copy.weightKg = clampInt(weightKg, 35, 250)
-        copy.hrIntervalMinutes = clampInt(hrIntervalMinutes, 5, 120)
-        return copy
+    enum CodingKeys: String, CodingKey {
+        case name, sleepGoalHours, stepGoal, age, sex, heightCm, weightKg
+        case hrMonitoringEnabled, hrIntervalMinutes, spo2MonitoringEnabled
+        case onboarded, coachConsentGiven
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        sleepGoalHours = try c.decodeIfPresent(Double.self, forKey: .sleepGoalHours) ?? 8.0
+        stepGoal = try c.decodeIfPresent(Int.self, forKey: .stepGoal) ?? 8000
+        age = try c.decodeIfPresent(Int.self, forKey: .age) ?? 30
+        sex = try c.decodeIfPresent(RingSex.self, forKey: .sex) ?? .other
+        heightCm = try c.decodeIfPresent(Int.self, forKey: .heightCm) ?? 170
+        weightKg = try c.decodeIfPresent(Int.self, forKey: .weightKg) ?? 70
+        hrMonitoringEnabled = try c.decodeIfPresent(Bool.self, forKey: .hrMonitoringEnabled) ?? true
+        hrIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .hrIntervalMinutes) ?? 30
+        spo2MonitoringEnabled = try c.decodeIfPresent(Bool.self, forKey: .spo2MonitoringEnabled) ?? true
+        onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
+        coachConsentGiven = try c.decodeIfPresent(Bool.self, forKey: .coachConsentGiven) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(sleepGoalHours, forKey: .sleepGoalHours)
+        try c.encode(stepGoal, forKey: .stepGoal)
+        try c.encode(age, forKey: .age)
+        try c.encode(sex, forKey: .sex)
+        try c.encode(heightCm, forKey: .heightCm)
+        try c.encode(weightKg, forKey: .weightKg)
+        try c.encode(hrMonitoringEnabled, forKey: .hrMonitoringEnabled)
+        try c.encode(hrIntervalMinutes, forKey: .hrIntervalMinutes)
+        try c.encode(spo2MonitoringEnabled, forKey: .spo2MonitoringEnabled)
+        try c.encode(onboarded, forKey: .onboarded)
+        try c.encode(coachConsentGiven, forKey: .coachConsentGiven)
     }
 }
