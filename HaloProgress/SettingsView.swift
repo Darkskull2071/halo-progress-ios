@@ -31,7 +31,6 @@ struct SettingsView: View {
                 header
                 ringCard
                 goalsCard
-                profileCard
                 preferencesCard
                 loggingCard
                 dataCard
@@ -141,7 +140,7 @@ struct SettingsView: View {
             if model.ring.state.isConnected {
                 HStack(spacing: 8) {
                     Button {
-                        model.ring.syncNow()
+                        model.syncNow()
                     } label: {
                         if model.ring.syncStage != nil {
                             HStack(spacing: 6) {
@@ -217,82 +216,11 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    private var profileCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionTitle(eyebrow: "For your ring", title: "Your profile")
-            Text("Your ring uses these details to improve its estimates. They are sent to the ring when you connect.")
-                .font(.system(size: 12.5))
-                .foregroundStyle(Palette.muted)
-                .lineSpacing(2.5)
-
-            VStack(alignment: .leading, spacing: 6) {
-                fieldLabel("Name")
-                TextField("Your name", text: $model.settings.name)
-                    .font(.system(size: 16))
-                    .foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 12)
-                    .background(Color(hex: 0xFFFDF9))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Palette.lineStrong, lineWidth: 1)
-                    )
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                fieldLabel("Sex")
-                Picker("Sex", selection: $model.settings.sex) {
-                    ForEach(RingSex.allCases) { option in
-                        Text(option.label).tag(option)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
-
-            VStack(alignment: .leading, spacing: 0) {
-                StepperRow(
-                    icon: "person.fill",
-                    tint: Palette.active,
-                    iconBackground: Color(hex: 0xE5EFE0),
-                    title: "Age",
-                    subtitle: "Years",
-                    valueText: "\(model.settings.age)",
-                    canDecrease: model.settings.age > 13,
-                    canIncrease: model.settings.age < 100,
-                    onDecrease: { model.settings.age = max(13, model.settings.age - 1) },
-                    onIncrease: { model.settings.age = min(100, model.settings.age + 1) }
-                )
-                Divider().overlay(Palette.line).padding(.vertical, 12)
-                StepperRow(
-                    icon: "ruler.fill",
-                    tint: Palette.hrv,
-                    iconBackground: Color(hex: 0xF5EAD3),
-                    title: "Height",
-                    subtitle: "Centimetres",
-                    valueText: "\(model.settings.heightCm) cm",
-                    canDecrease: model.settings.heightCm > 120,
-                    canIncrease: model.settings.heightCm < 230,
-                    onDecrease: { model.settings.heightCm = max(120, model.settings.heightCm - 1) },
-                    onIncrease: { model.settings.heightCm = min(230, model.settings.heightCm + 1) }
-                )
-                Divider().overlay(Palette.line).padding(.vertical, 12)
-                StepperRow(
-                    icon: "scalemass.fill",
-                    tint: Palette.rhr,
-                    iconBackground: Color(hex: 0xF6E3E7),
-                    title: "Weight",
-                    subtitle: "Kilograms",
-                    valueText: "\(model.settings.weightKg) kg",
-                    canDecrease: model.settings.weightKg > 35,
-                    canIncrease: model.settings.weightKg < 250,
-                    onDecrease: { model.settings.weightKg = max(35, model.settings.weightKg - 1) },
-                    onIncrease: { model.settings.weightKg = min(250, model.settings.weightKg + 1) }
-                )
-            }
-            .padding(.top, 2)
-        }
-        .card(padding: 18)
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(.system(size: 10.5, weight: .bold))
+            .tracking(1.2)
+            .foregroundStyle(Palette.muted)
     }
 
     private var preferencesCard: some View {
