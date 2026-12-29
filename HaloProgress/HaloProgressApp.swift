@@ -26,11 +26,13 @@ enum AppTab: Hashable {
     case today
     case trends
     case history
+    case coach
     case settings
 }
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @StateObject private var versionChecker = VersionChecker()
     @State private var tab: AppTab = .today
 
     var body: some View {
@@ -47,6 +49,10 @@ struct RootView: View {
                     HistoryView()
                         .tabItem { Label("History", systemImage: "list.bullet") }
                         .tag(AppTab.history)
+                    AIChatView()
+                        .environmentObject(model)
+                        .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
+                        .tag(AppTab.coach)
                     SettingsView()
                         .tabItem { Label("Settings", systemImage: "gearshape") }
                         .tag(AppTab.settings)
@@ -57,6 +63,20 @@ struct RootView: View {
             } else {
                 OnboardingView()
             }
+        }
+        .task { versionChecker.check() }
+        .alert("Update available", isPresented: $versionChecker.isUpdateAvailable) {
+            Button("Download") {
+                if let url = versionChecker.downloadURL {
+                    UIApplication.shared.open(url)
+                }
+                versionChecker.dismiss()
+            }
+            Button("Later", role: .cancel) {
+                versionChecker.dismiss()
+            }
+        } message: {
+            Text("Version \(versionChecker.latestVersion ?? "") is available.\n\(versionChecker.releaseNotes ?? "")")
         }
     }
 }
