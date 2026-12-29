@@ -43,7 +43,10 @@ targets:
         VersionManifestURL: "https://raw.githubusercontent.com/Darkskull2071/halo-progress-ios/main/version.json"
         UpdateDownloadURL: "https://testflight.apple.com/join/REPLACE_WITH_YOUR_CODE"
         AIChatBackendURL: "https://halo-progress-ios-fs4w.vercel.app/api/chat"
-        GIDClientID: ""
+        GIDClientID: "615843611137-mfu72gscau41tp24qdcdaap2u4g84iso.apps.googleusercontent.com"
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - "com.googleusercontent.apps.615843611137-mfu72gscau41tp24qdcdaap2u4g84iso"
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
