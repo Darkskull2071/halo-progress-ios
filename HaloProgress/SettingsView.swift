@@ -32,6 +32,7 @@ struct SettingsView: View {
                 ringCard
                 goalsCard
                 profileCard
+                preferencesCard
                 loggingCard
                 dataCard
                 linksCard
@@ -84,8 +85,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Header
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("YOUR APP")
@@ -101,8 +100,6 @@ struct SettingsView: View {
                 .padding(.top, 2)
         }
     }
-
-    // MARK: - Ring
 
     private var ringCard: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -165,189 +162,60 @@ struct SettingsView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle(compact: true))
                 }
+            }
 
-                HStack(spacing: 8) {
-                    Button {
-                        model.ring.measureHeartRate()
-                    } label: {
-                        if model.ring.isMeasuringHeartRate {
-                            HStack(spacing: 6) {
-                                ProgressView().controlSize(.mini)
-                                Text("Reading…")
-                            }
-                        } else {
-                            Label("Check heart rate", systemImage: "heart.fill")
-                        }
-                    }
-                    .buttonStyle(SecondaryButtonStyle(compact: true))
-                    .disabled(model.ring.isMeasuringHeartRate)
-
-                    if let heartRate = model.ring.liveHeartRate ?? model.ring.lastHeartRate {
-                        HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            Text("\(heartRate)")
-                                .font(.system(size: 25, weight: .regular, design: .serif))
-                                .foregroundStyle(Palette.ink)
-                            Text("bpm")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Palette.muted)
-                        }
-                        .frame(minWidth: 72)
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    Button("Disconnect") {
-                        model.ring.disconnect()
-                    }
-                    .buttonStyle(SecondaryButtonStyle(compact: true))
-
-                    Button("Forget ring") {
-                        showForgetConfirm = true
-                    }
-                    .buttonStyle(SecondaryButtonStyle(compact: true))
-                }
-            } else {
+            HStack(spacing: 8) {
                 Button {
                     showPairing = true
                 } label: {
-                    Label("Connect your ring", systemImage: "dot.radiowaves.left.and.right")
+                    Label(model.ring.state.isConnected ? "Re-pair ring" : "Pair a ring", systemImage: "antenna.radiowaves.left.and.right")
                 }
-                .buttonStyle(PrimaryButtonStyle(compact: true))
+                .buttonStyle(SecondaryButtonStyle(compact: true))
 
-                if model.ring.state == .connecting || model.ring.state == .reconnecting {
-                    HStack(spacing: 7) {
-                        ProgressView().controlSize(.small).tint(Palette.muted)
-                        Text(model.ring.state == .reconnecting ? "Reconnecting to your ring…" : "Connecting to your ring…")
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(Palette.muted)
+                if model.ring.state.isConnected {
+                    Button {
+                        showForgetConfirm = true
+                    } label: {
+                        Label("Forget ring", systemImage: "xmark.circle")
                     }
-                }
-
-                if model.ring.hasSavedRing {
-                    HStack(spacing: 8) {
-                        Button("Reconnect saved ring") {
-                            model.ring.reconnect()
-                        }
-                        .buttonStyle(SecondaryButtonStyle(compact: true))
-                        .disabled(model.ring.state == .connecting || model.ring.state == .reconnecting)
-
-                        Button("Forget") {
-                            showForgetConfirm = true
-                        }
-                        .buttonStyle(SecondaryButtonStyle(compact: true))
-                    }
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
                 }
             }
-
-            Text("Halo Progress connects to Halo rings that use the LuckRing app's Bluetooth service. It is not an official Halo app. Readings can be estimates.")
-                .font(.system(size: 11.5))
-                .foregroundStyle(Palette.muted)
-                .lineSpacing(2.5)
         }
         .card(padding: 18)
     }
 
-    private var ringBadge: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(badgeColor)
-                .frame(width: 7, height: 7)
-            Text(badgeText)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(badgeColor)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
-        .background(Palette.surface2)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
-    }
-
-    private var badgeText: String {
-        switch model.ring.state {
-        case .connected: return "Connected"
-        case .connecting: return "Connecting"
-        case .reconnecting: return "Reconnecting"
-        case .scanning: return "Scanning"
-        case .failed, .idle: return "Not connected"
-        }
-    }
-
-    private var badgeColor: Color {
-        if model.ring.state.isConnected { return Color(hex: 0x55794D) }
-        if case .failed(_) = model.ring.state { return Palette.danger }
-        return Palette.muted
-    }
-
-    private var lastSyncText: String {
-        guard let date = model.ring.lastSyncDate else { return "Not synced yet" }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return "Synced " + formatter.localizedString(for: date, relativeTo: Date())
-    }
-
-    private func infoPill(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 10.5, weight: .semibold))
-            Text(text)
-                .font(.system(size: 10.5, weight: .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .foregroundStyle(Palette.ink2)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .padding(.horizontal, 6)
-        .background(Palette.surface2)
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-    }
-
-    // MARK: - Goals
-
     private var goalsCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionTitle(eyebrow: "Daily goals", title: "Your targets")
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(eyebrow: "Goals", title: "Daily targets")
             StepperRow(
-                icon: "moon.stars.fill",
+                icon: "moon.fill",
                 tint: Palette.sleep,
-                iconBackground: Color(hex: 0xE5EEF6),
-                title: "Sleep",
-                subtitle: "Each night",
-                valueText: formatSleepGoal(model.settings.sleepGoalHours),
+                iconBackground: Color(hex: 0xEAF0FA),
+                title: "Sleep goal",
+                subtitle: "Hours",
+                valueText: "\(formatDecimal(model.settings.sleepGoalHours)) h",
                 canDecrease: model.settings.sleepGoalHours > 5,
                 canIncrease: model.settings.sleepGoalHours < 12,
-                onDecrease: {
-                    model.settings.sleepGoalHours = max(5, model.settings.sleepGoalHours - 0.5)
-                },
-                onIncrease: {
-                    model.settings.sleepGoalHours = min(12, model.settings.sleepGoalHours + 0.5)
-                }
+                onDecrease: { model.settings.sleepGoalHours = max(5, model.settings.sleepGoalHours - 0.5) },
+                onIncrease: { model.settings.sleepGoalHours = min(12, model.settings.sleepGoalHours + 0.5) }
             )
-            .padding(.top, 15)
-            Divider().overlay(Palette.line).padding(.vertical, 12)
+            Divider().overlay(Palette.line)
             StepperRow(
                 icon: "figure.walk",
                 tint: Palette.steps,
-                iconBackground: Color(hex: 0xF8E6DC),
-                title: "Steps",
-                subtitle: "Each day",
-                valueText: formatSteps(model.settings.stepGoal),
+                iconBackground: Color(hex: 0xFDF3DD),
+                title: "Step goal",
+                subtitle: "Steps",
+                valueText: "\(model.settings.stepGoal)",
                 canDecrease: model.settings.stepGoal > 1000,
                 canIncrease: model.settings.stepGoal < 100000,
-                onDecrease: {
-                    model.settings.stepGoal = max(1000, model.settings.stepGoal - 500)
-                },
-                onIncrease: {
-                    model.settings.stepGoal = min(100000, model.settings.stepGoal + 500)
-                }
+                onDecrease: { model.settings.stepGoal = max(1000, model.settings.stepGoal - 100) },
+                onIncrease: { model.settings.stepGoal = min(100000, model.settings.stepGoal + 100) }
             )
         }
         .card(padding: 18)
     }
-
-    // MARK: - Profile
 
     private var profileCard: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -427,111 +295,89 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    private func fieldLabel(_ text: String) -> some View {
-        Text(text.uppercased())
-            .font(.system(size: 10.5, weight: .bold))
-            .tracking(1.2)
-            .foregroundStyle(Palette.muted)
-    }
-
-    // MARK: - Logging
-
-    private var loggingCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionTitle(eyebrow: "Between syncs", title: "Ring logging")
-            Text("Ask your ring to record heart rate and blood oxygen on its own. You get these readings at your next sync. Turning them off can save ring battery.")
-                .font(.system(size: 12.5))
-                .foregroundStyle(Palette.muted)
-                .lineSpacing(2.5)
-                .padding(.top, 8)
-
-            Toggle("Heart rate logging", isOn: $model.settings.hrMonitoringEnabled)
-                .font(.system(size: 13.5, weight: .semibold))
-                .foregroundStyle(Palette.ink)
-                .tint(Palette.forest)
-                .padding(.top, 12)
-
-            if model.settings.hrMonitoringEnabled {
-                StepperRow(
-                    icon: "clock.fill",
-                    tint: Palette.hrv,
-                    iconBackground: Color(hex: 0xF5EAD3),
-                    title: "Interval",
-                    subtitle: "How often the ring checks",
-                    valueText: "\(model.settings.hrIntervalMinutes) min",
-                    canDecrease: model.settings.hrIntervalMinutes > 5,
-                    canIncrease: model.settings.hrIntervalMinutes < 120,
-                    onDecrease: {
-                        model.settings.hrIntervalMinutes = max(5, model.settings.hrIntervalMinutes - 5)
-                    },
-                    onIncrease: {
-                        model.settings.hrIntervalMinutes = min(120, model.settings.hrIntervalMinutes + 5)
-                    }
-                )
-                .padding(.top, 12)
+    private var preferencesCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(eyebrow: "App", title: "Preferences")
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel("Temperature unit")
+                Picker("Temperature unit", selection: $model.settings.temperatureUnit) {
+                    Text("Celsius").tag("celsius")
+                    Text("Fahrenheit").tag("fahrenheit")
+                }
+                .pickerStyle(.segmented)
             }
-
-            Divider().overlay(Palette.line).padding(.vertical, 12)
-
-            Toggle("Blood oxygen logging", isOn: $model.settings.spo2MonitoringEnabled)
-                .font(.system(size: 13.5, weight: .semibold))
-                .foregroundStyle(Palette.ink)
-                .tint(Palette.forest)
         }
         .card(padding: 18)
     }
 
-    // MARK: - Data
+    private var loggingCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(eyebrow: "Logging", title: "Manual entries")
+            Toggle(isOn: $model.settings.hrMonitoringEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Heart rate monitoring")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Palette.ink)
+                    Text("Ask the ring to take heart rate readings.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Palette.muted)
+                }
+            }
+            .tint(Palette.goldStrong)
+            Divider().overlay(Palette.line)
+            Toggle(isOn: $model.settings.spo2MonitoringEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Blood oxygen monitoring")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Palette.ink)
+                    Text("Ask the ring for SpO2 readings.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Palette.muted)
+                }
+            }
+            .tint(Palette.goldStrong)
+            Divider().overlay(Palette.line)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Heart rate interval")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Palette.ink)
+                    Spacer()
+                    Text("\(model.settings.hrIntervalMinutes) min")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.muted)
+                }
+                Slider(value: Binding(
+                    get: { Double(model.settings.hrIntervalMinutes) },
+                    set: { model.settings.hrIntervalMinutes = Int($0) }
+                ), in: 5...120, step: 5)
+                .tint(Palette.goldStrong)
+            }
+        }
+        .card(padding: 18)
+    }
 
     private var dataCard: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            SectionTitle(eyebrow: "Your data", title: "Backup")
-            Text("Your logs stay in this app on this iPhone. Export a backup file to keep a separate copy of your real logs and settings.")
-                .font(.system(size: 12.5))
-                .foregroundStyle(Palette.muted)
-                .lineSpacing(2.5)
-
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(eyebrow: "Data", title: "Your logs")
             Button {
                 if let url = model.exportBackupURL() {
                     backupURL = url
                     showShare = true
                 }
             } label: {
-                Label("Export backup", systemImage: "square.and.arrow.up")
+                Label("Export backup (JSON)", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(SecondaryButtonStyle(compact: true))
-
-            if model.isDemo {
-                Text("Sample data is showing now. Your own logs are hidden and safe.")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Palette.ink2)
-                    .lineSpacing(2.5)
-                Button {
-                    model.clearDemo()
-                } label: {
-                    Label("Hide sample data", systemImage: "sparkles")
-                }
-                .buttonStyle(SecondaryButtonStyle(compact: true))
-            } else {
-                Button {
-                    model.loadDemo()
-                } label: {
-                    Label("Show sample data", systemImage: "sparkles")
-                }
-                .buttonStyle(SecondaryButtonStyle(compact: true))
-
-                Button {
-                    showClearConfirm = true
-                } label: {
-                    Label("Clear all logs", systemImage: "trash")
-                }
-                .buttonStyle(DangerButtonStyle())
+            .buttonStyle(SecondaryButtonStyle())
+            Button {
+                showClearConfirm = true
+            } label: {
+                Label("Clear all logs", systemImage: "trash")
             }
+            .buttonStyle(DangerButtonStyle())
         }
         .card(padding: 18)
     }
-
-    // MARK: - Links
 
     private var linksCard: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -542,35 +388,11 @@ struct SettingsView: View {
             .padding(.top, 10)
             Divider().overlay(Palette.line).padding(.vertical, 4)
             Link(destination: URL(string: "https://darkskull2071.github.io/halo-progress-ios/support.html")!) {
-                linkRow(icon: "questionmark.circle.fill", title: "Support", tint: Palette.hrv, background: Color(hex: 0xF5EAD3))
+                linkRow(icon: "questionmark.circle.fill", title: "Support", tint: Palette.rhr, background: Color(hex: 0xF6E3E7))
             }
         }
         .card(padding: 18)
     }
-
-    private func linkRow(icon: String, title: String, tint: Color, background: Color) -> some View {
-        HStack(spacing: 11) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(background)
-                    .frame(width: 34, height: 34)
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tint)
-            }
-            Text(title)
-                .font(.system(size: 13.5, weight: .bold))
-                .foregroundStyle(Palette.ink)
-            Spacer()
-            Image(systemName: "arrow.up.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Palette.muted.opacity(0.6))
-        }
-        .padding(.vertical, 7)
-        .contentShape(Rectangle())
-    }
-
-    // MARK: - About
 
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -598,5 +420,27 @@ struct SettingsView: View {
                 .lineSpacing(2.5)
         }
         .card(padding: 18)
+    }
+
+    private func linkRow(icon: String, title: String, tint: Color, background: Color) -> some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(background)
+                    .frame(width: 34, height: 34)
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tint)
+            }
+            Text(title)
+                .font(.system(size: 13.5, weight: .bold))
+                .foregroundStyle(Palette.ink)
+            Spacer()
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.muted.opacity(0.6))
+        }
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
     }
 }
