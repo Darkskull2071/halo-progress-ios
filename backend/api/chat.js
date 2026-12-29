@@ -1,8 +1,30 @@
 import OpenAI from "openai";
 
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 20;
+const buckets = new Map();
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const entry = buckets.get(ip) || { count: 0, reset: now + RATE_LIMIT_WINDOW_MS };
+  if (now > entry.reset) {
+    entry.count = 0;
+    entry.reset = now + RATE_LIMIT_WINDOW_MS;
+  }
+  entry.count += 1;
+  buckets.set(ip, entry);
+  return entry.count > RATE_LIMIT_MAX;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
+  const ip = (req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+  if (rateLimited(ip)) {
+    res.status(429).json({ error: "Too many requests. Please wait a minute." });
     return;
   }
 
