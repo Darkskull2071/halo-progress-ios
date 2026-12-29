@@ -8,6 +8,8 @@ struct OnboardingView: View {
     @State private var signedInName: String = ""
     @State private var healthSyncEnabled: Bool = true
     @State private var signInError: String?
+    @State private var showTerms: Bool = false
+    @State private var termsAccepted: Bool = false
 
     private let sampleProgress = RingProgress(
         sleepPct: 0.92,
@@ -27,6 +29,15 @@ struct OnboardingView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+        }
+        .alert("Terms and Conditions", isPresented: $showTerms) {
+            Button("Accept") {
+                termsAccepted = true
+                handleGoogleSignIn()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("By signing in with Google, you agree to the Halo Progress Terms and Conditions. Your data stays on this iPhone.")
         }
     }
 
@@ -92,7 +103,11 @@ struct OnboardingView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                     Button {
-                        handleGoogleSignIn()
+                        if termsAccepted {
+                            handleGoogleSignIn()
+                        } else {
+                            showTerms = true
+                        }
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "g.circle.fill")
