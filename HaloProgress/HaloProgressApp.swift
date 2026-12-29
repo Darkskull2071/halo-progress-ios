@@ -46,13 +46,13 @@ struct RootView: View {
                     TrendsView()
                         .tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }
                         .tag(AppTab.trends)
-                    HistoryView()
-                        .tabItem { Label("History", systemImage: "list.bullet") }
-                        .tag(AppTab.history)
                     AIChatView()
                         .environmentObject(model)
                         .tabItem { Label("Coach", systemImage: "bubble.left.and.bubble.right") }
                         .tag(AppTab.coach)
+                    HistoryView()
+                        .tabItem { Label("History", systemImage: "list.bullet") }
+                        .tag(AppTab.history)
                     SettingsView()
                         .tabItem { Label("Settings", systemImage: "gearshape") }
                         .tag(AppTab.settings)

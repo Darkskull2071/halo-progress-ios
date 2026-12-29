@@ -119,14 +119,14 @@ struct AIChatView: View {
 
         let log = model.todayLog
         let context: [String: Any] = [
-            "sleepMinutes": log?.sleepMinutes as Any,
-            "deepSleepMinutes": log?.deepSleepMinutes as Any,
-            "steps": log?.steps as Any,
-            "restingHeartRate": log?.restingHeartRate as Any,
-            "hrv": log?.hrv as Any,
-            "spo2": log?.spo2 as Any,
-            "skinTempC": log?.skinTempC as Any,
-            "stress": log?.stress as Any,
+            "sleepMinutes": log?.sleepMinutes ?? NSNull(),
+            "deepSleepMinutes": log?.deepSleepMinutes ?? NSNull(),
+            "steps": log?.steps ?? NSNull(),
+            "restingHeartRate": log?.restingHeartRate ?? NSNull(),
+            "hrv": log?.hrv ?? NSNull(),
+            "spo2": log?.spo2 ?? NSNull(),
+            "skinTempC": log?.skinTempC ?? NSNull(),
+            "stress": log?.stress ?? NSNull(),
             "stepGoal": model.settings.stepGoal,
             "sleepGoalHours": model.settings.sleepGoalHours,
         ]
@@ -138,12 +138,13 @@ struct AIChatView: View {
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         let (data, _) = try await URLSession.shared.data(for: request)
-        if let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let reply = json["reply"] as? String {
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw URLError(.cannotParseResponse)
+        }
+        if let reply = json["reply"] as? String {
             return reply
         }
-        if let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let error = json["error"] as? String {
+        if let error = json["error"] as? String {
             throw NSError(domain: "AIChat", code: 0, userInfo: [NSLocalizedDescriptionKey: error])
         }
         throw URLError(.cannotParseResponse)
