@@ -504,7 +504,7 @@ struct TodayView: View {
                 vitalTile(
                     title: "Weight",
                     dot: Palette.steps,
-                    value: (log?.weightKg ?? model.settings.weightKg).map { "\($0)" },
+                    value: log?.weightKg.map { "\($0)" } ?? "\(model.settings.weightKg)",
                     unit: "kg"
                 )
             }
