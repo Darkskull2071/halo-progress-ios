@@ -11,6 +11,7 @@ struct HaloProgressApp: App {
                 .environmentObject(model)
                 .preferredColorScheme(model.settings.darkMode == "dark" ? .dark : (model.settings.darkMode == "light" ? .light : nil))
                 .task {
+                    WatchSyncManager.shared.activate()
                     model.ring.prepareOnLaunch()
                     _ = await NotificationManager.shared.requestAuthorization()
                     if let log = model.todayLog {

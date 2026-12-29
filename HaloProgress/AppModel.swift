@@ -98,6 +98,28 @@ final class AppModel: ObservableObject {
     func syncNow() {
         ring.syncNow()
         Task { await syncHealthKit() }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            self.sendToWatch()
+        }
+    }
+
+    func sendToWatch() {
+        let log = todayLog
+        let progress = self.progress(for: DayKey.todayKey())
+        let data = WatchData(
+            sleepPct: progress.sleepPct,
+            stepsPct: progress.stepsPct,
+            recoveryPct: progress.recoveryPct,
+            overall: progress.overall,
+            sleepText: formatSleep(log?.sleepMinutes),
+            stepsText: formatSteps(log?.steps),
+            recoveryText: recoveryScore(for: log).map(String.init) ?? "—",
+            waterCurrent: log?.waterGlasses ?? 0,
+            waterGoal: settings.waterGoalGlasses,
+            updatedAt: Date()
+        )
+        WatchSyncManager.shared.send(data)
     }
 
     private func applyRing(_ aggregates: [RingAggregate]) {
@@ -141,6 +163,7 @@ final class AppModel: ObservableObject {
             storedLogs.removeValue(forKey: clean.day)
         }
         persistLogs()
+        sendToWatch()
     }
 
     func deleteLog(day: String) {
