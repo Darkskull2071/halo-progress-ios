@@ -9,7 +9,6 @@ struct HaloProgressApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
-                .preferredColorScheme(.light)
                 .task {
                     model.ring.prepareOnLaunch()
                     _ = await NotificationManager.shared.requestAuthorization()
@@ -42,7 +41,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             ScreenBackground()
-            if model.settings.onboarded {
+            if model.settings.onboarded && model.settings.hasSignedIn {
                 TabView(selection: $tab) {
                     TodayView(selectedTab: $tab)
                         .tabItem { Label("Today", systemImage: "circle.circle") }
