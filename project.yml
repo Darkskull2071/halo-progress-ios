@@ -28,9 +28,12 @@ targets:
       - path: HaloProgress
         excludes:
           - "**/.DS_Store"
+      - path: Shared
     dependencies:
       - package: GoogleSignIn
       - target: HaloProgressWatch
+        embed: true
+      - target: HaloProgressWidgets
         embed: true
     info:
       path: HaloProgress/Info.plist
@@ -108,12 +111,36 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: "6X2A2R6B4D"
 
+  HaloProgressWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: HaloProgressWidgets
+        excludes:
+          - "**/.DS_Store"
+      - path: Shared
+    info:
+      path: HaloProgressWidgets/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.darkskull2071.haloprogress.widgets
+        PRODUCT_NAME: HaloProgressWidgets
+        MARKETING_VERSION: "0.9.1"
+        CURRENT_PROJECT_VERSION: "5"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "6X2A2R6B4D"
+        CODE_SIGN_ENTITLEMENTS: HaloProgressWidgets/HaloProgressWidgets.entitlements
+        SWIFT_EMIT_LOC_STRINGS: YES
+
 schemes:
   HaloProgress:
     build:
       targets:
         HaloProgress: all
         HaloProgressTests: [test]
+        HaloProgressWidgets: all
     run:
       config: Debug
     test:
