@@ -30,6 +30,8 @@ targets:
           - "**/.DS_Store"
     dependencies:
       - package: GoogleSignIn
+      - target: HaloProgressWatch
+        embed: true
     info:
       path: HaloProgress/Info.plist
       properties:
