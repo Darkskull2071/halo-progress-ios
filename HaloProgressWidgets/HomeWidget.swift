@@ -54,6 +54,7 @@ struct HomeWidgetView: View {
             }
         }
         .padding()
+        .containerBackground(.fill.tertiary, for: .widget)
     }
     private func ring(label: String, pct: Double, color: Color) -> some View {
         VStack(spacing: 2) {
