@@ -9,6 +9,7 @@ struct HaloProgressApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                .preferredColorScheme(model.settings.darkMode == "dark" ? .dark : (model.settings.darkMode == "light" ? .light : nil))
                 .task {
                     model.ring.prepareOnLaunch()
                     _ = await NotificationManager.shared.requestAuthorization()

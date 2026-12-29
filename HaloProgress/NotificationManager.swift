@@ -32,4 +32,36 @@ final class NotificationManager {
         let request = UNNotificationRequest(identifier: "daily.summary", content: content, trigger: trigger)
         center.add(request)
     }
+
+    func scheduleBedtime(hour: Int, minute: Int, enabled: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["bedtime.reminder"])
+        guard enabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Time to wind down"
+        content.body = "Aim for your sleep goal tonight."
+        content.sound = .default
+        var comps = DateComponents()
+        comps.hour = hour
+        comps.minute = minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+        let request = UNNotificationRequest(identifier: "bedtime.reminder", content: content, trigger: trigger)
+        center.add(request)
+    }
+
+    func scheduleMoveReminder(hour: Int, minute: Int, enabled: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["move.reminder"])
+        guard enabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Keep moving"
+        content.body = "Check your step progress today."
+        content.sound = .default
+        var comps = DateComponents()
+        comps.hour = hour
+        comps.minute = minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+        let request = UNNotificationRequest(identifier: "move.reminder", content: content, trigger: trigger)
+        center.add(request)
+    }
 }
