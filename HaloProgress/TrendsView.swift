@@ -6,6 +6,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
     case steps
     case rhr
     case hrv
+    case weight
 
     var id: String { rawValue }
 
@@ -15,6 +16,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
         case .steps: return "Steps"
         case .rhr: return "Resting HR"
         case .hrv: return "HRV"
+        case .weight: return "Weight"
         }
     }
 
@@ -24,6 +26,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
         case .steps: return "figure.walk"
         case .rhr: return "heart.fill"
         case .hrv: return "waveform.path.ecg"
+        case .weight: return "scalemass.fill"
         }
     }
 
@@ -33,6 +36,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
         case .steps: return Palette.steps
         case .rhr: return Palette.rhr
         case .hrv: return Palette.hrv
+        case .weight: return Palette.steps
         }
     }
 
@@ -42,6 +46,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
         case .steps: return log.steps.map { Double($0) }
         case .rhr: return log.restingHeartRate.map { Double($0) }
         case .hrv: return log.hrv.map { Double($0) }
+        case .weight: return log.weightKg.map { Double($0) }
         }
     }
 
@@ -55,6 +60,8 @@ enum TrendMetric: String, CaseIterable, Identifiable {
             return "\(Int(value.rounded())) bpm"
         case .hrv:
             return "\(Int(value.rounded())) ms"
+        case .weight:
+            return "\(Int(value.rounded())) kg"
         }
     }
 
