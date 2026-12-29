@@ -14,6 +14,7 @@ struct UserSettings: Codable, Equatable {
     var onboarded: Bool = false
     var coachConsentGiven: Bool = false
     var temperatureUnit: String = "celsius"
+    var hasSignedIn: Bool = false
 
     var usesFahrenheit: Bool { temperatureUnit == "fahrenheit" }
 
@@ -27,7 +28,7 @@ struct UserSettings: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case name, sleepGoalHours, stepGoal, age, sex, heightCm, weightKg
         case hrMonitoringEnabled, hrIntervalMinutes, spo2MonitoringEnabled
-        case onboarded, coachConsentGiven, temperatureUnit
+        case onboarded, coachConsentGiven, temperatureUnit, hasSignedIn
     }
 
     init() {}
@@ -47,6 +48,7 @@ struct UserSettings: Codable, Equatable {
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
         coachConsentGiven = try c.decodeIfPresent(Bool.self, forKey: .coachConsentGiven) ?? false
         temperatureUnit = try c.decodeIfPresent(String.self, forKey: .temperatureUnit) ?? "celsius"
+        hasSignedIn = try c.decodeIfPresent(Bool.self, forKey: .hasSignedIn) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -64,5 +66,6 @@ struct UserSettings: Codable, Equatable {
         try c.encode(onboarded, forKey: .onboarded)
         try c.encode(coachConsentGiven, forKey: .coachConsentGiven)
         try c.encode(temperatureUnit, forKey: .temperatureUnit)
+        try c.encode(hasSignedIn, forKey: .hasSignedIn)
     }
 }
