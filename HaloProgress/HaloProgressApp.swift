@@ -12,6 +12,10 @@ struct HaloProgressApp: App {
                 .preferredColorScheme(.light)
                 .task {
                     model.ring.prepareOnLaunch()
+                    _ = await NotificationManager.shared.requestAuthorization()
+                    if let log = model.todayLog {
+                        NotificationManager.shared.scheduleDailySummary(sleepMinutes: log.sleepMinutes, recoveryScore: model.recoveryScore(for: log))
+                    }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
