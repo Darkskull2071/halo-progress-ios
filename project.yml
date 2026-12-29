@@ -7,6 +7,11 @@ options:
   createIntermediateGroups: true
   groupSortPosition: top
 
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    from: "7.0.0"
+
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -22,6 +27,8 @@ targets:
       - path: HaloProgress
         excludes:
           - "**/.DS_Store"
+    dependencies:
+      - package: GoogleSignIn
     info:
       path: HaloProgress/Info.plist
       properties:
@@ -36,6 +43,7 @@ targets:
         VersionManifestURL: "https://raw.githubusercontent.com/Darkskull2071/halo-progress-ios/main/version.json"
         UpdateDownloadURL: "https://testflight.apple.com/join/REPLACE_WITH_YOUR_CODE"
         AIChatBackendURL: "https://halo-progress-ios-fs4w.vercel.app/api/chat"
+        GIDClientID: ""
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
