@@ -356,7 +356,7 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    private func fieldLabel(_ text: String) -> some View {
+    private var fieldLabel(_ text: String) -> some View {
         Text(text.uppercased())
             .font(.system(size: 10.5, weight: .bold))
             .tracking(1.2)
@@ -365,7 +365,7 @@ struct SettingsView: View {
 
     private var preferencesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(eyebrow: "App", title: "Preferences")
+            SectionTitle(eyebrow: "Your app", title: "Preferences")
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Temperature unit")
                 Picker("Temperature unit", selection: $model.settings.temperatureUnit) {
@@ -435,14 +435,14 @@ struct SettingsView: View {
                     DatePicker("", selection: Binding(
                         get: {
                             var c = DateComponents()
-                            c.hour = model.settings.moveHour
-                            c.minute = model.settings.moveMinute
+                            c.hour = model.settings.bedtimeHour
+                            c.minute = model.settings.bedtimeMinute
                             return Calendar.current.date(from: c) ?? Date()
                         },
                         set: { date in
                             let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
-                            model.settings.moveHour = comps.hour ?? 12
-                            model.settings.moveMinute = comps.minute ?? 0
+                            model.settings.bedtimeHour = comps.hour ?? 22
+                            model.settings.bedtimeMinute = comps.minute ?? 0
                         }
                     ), displayedComponents: .hourAndMinute)
                     .labelsHidden()
@@ -515,7 +515,7 @@ struct SettingsView: View {
 
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 11) {
-            SectionTitle(eyebrow: "Your data", title: "Backup")
+            SectionTitle(eyebrow: "Daily goals", title: "Backup")
             Text("Your logs stay in this app on this iPhone. Export a backup file to keep a separate copy of your real logs and settings.")
                 .font(.system(size: 12.5))
                 .foregroundStyle(Palette.muted)
@@ -553,6 +553,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(SecondaryButtonStyle(compact: true))
             } else {
+                Binding? no
                 Button {
                     model.loadDemo()
                 } label: {
@@ -572,7 +573,7 @@ struct SettingsView: View {
     }
 
     private var linksCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             SectionTitle(eyebrow: "Help", title: "Privacy and support")
             Link(destination: URL(string: "https://darkskull2071.github.io/halo-progress-ios/privacy.html")!) {
                 linkRow(icon: "hand.raised.fill", title: "Privacy policy", tint: Palette.active, background: Color(hex: 0xE5EFE0))
@@ -584,28 +585,6 @@ struct SettingsView: View {
             }
         }
         .card(padding: 18)
-    }
-
-    private func linkRow(icon: String, title: String, tint: Color, background: Color) -> some View {
-        HStack(spacing: 11) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(background)
-                    .frame(width: 34, height: 34)
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tint)
-            }
-            Text(title)
-                .font(.system(size: 13.5, weight: .bold))
-                .foregroundStyle(Palette.ink)
-            Spacer()
-            Image(systemName: "arrow.up.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Palette.muted.opacity(0.6))
-        }
-        .padding(.vertical, 7)
-        .contentShape(Rectangle())
     }
 
     private var aboutCard: some View {

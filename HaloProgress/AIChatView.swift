@@ -1,151 +1,173 @@
 import SwiftUI
 
-struct ChatMessage: Identifiable, Equatable, Codable {
-    let id: UUID
-    let role: String
-    let text: String
-    let date: Date
-
-    init(role: String, text: String) {
-        self.id = UUID()
-        self.role = role
-        self.text = text
-        self.date = Date()
+private func fetchReply() async throws -> String {
+    let url = URL(string: (Bundle.main.infoDictionary?["AIChatBackendURL"] as? String) ?? "https://halo-progress-ios-fs4w.vercel.app/api/chat")!
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    let messages = model.messages.map { ["role": $0.role, "content": $0.text] }
+    let body: [String: Any] = [
+        "messages": messages,
+        "context": [
+            "today": model.todayLog.map { log in
+                [
+                    "sleepMinutes": log.sleepMinutes ?? NSNull(),
+                    "steps": log.steps ?? NSNull(),
+                    "restingHeartRate": log.restingHeartRate ?? NSNull(),
+                    "hrv": log.hrv ?? NSNull(),
+                    "spo2": log.spo2 ?? NSNull(),
+                    "waterGlasses": log.waterGlasses ?? NSNull(),
+                    "weightKg": log.weightKg ?? NSNull()
+                ] as [String: Any]
+            } ?? NSNull(),
+            "settings": [
+                "sleepGoalHours": model.settings.sleepGoalHours,
+                "stepGoal": model.settings.stepGoal,
+                "waterGoalGlasses": model.settings.waterGoalGlasses,
+                "temperatureUnit": model.settings.temperatureUnit
+            ]
+        ]
+    ]
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    let (data, response) = try await URLSession.shared.data(for: request)
+    guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+        throw URLError(.badServerResponse)
     }
+    struct Reply: Decodable { let reply: String }
+    return try JSONDecoder().decode(Reply.self, from: data).reply
 }
 
 struct AIChatView: View {
     @EnvironmentObject private var model: AppModel
     @State private var messages: [ChatMessage] = []
-    @State private var input: String = ""
-    @State private var isSending: Bool = false
+    @State private var draft = ""
+    @State private var isSending = false
     @State private var errorMessage: String?
-    @State private var showConsent: Bool = false
     @State private var lastReply: String?
-    @State private var monitor = NWPathMonitor()
-    @State private var isOnline: Bool = true
+    @State private var showPrivacy = false
+    @State private var hasConsented = false
 
-    private let storageKey = "haloProgress.chatMessages.v1"
-    private let lastReplyKey = "haloProgress.lastCoachReply.v1"
-
-    private var backendURL: URL? {
-        if let value = Bundle.main.object(forInfoDictionaryKey: "AIChatBackendURL") as? String,
-           let url = URL(string: value), !value.isEmpty {
-            return url
-        }
-        return nil
-    }
+    private var messagesKey: String { "haloProgress.coach.messages.v1" }
 
     var body: some View {
-        NavigationStack {
+        ScrollViewReader { proxy in
             VStack(spacing: 0) {
-                if !model.settings.coachConsentGiven {
-                    consentView
+                header
+                if !hasConsented {
+                    privacyCard
                 } else {
-                    chatContent
+                    messagesList
+                    inputBar
                 }
             }
-            .navigationTitle("Coach")
         }
         .onAppear {
             loadMessages()
-            startMonitor()
-        }
-        .onDisappear { monitor.cancel() }
-    }
-
-    private var consentView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "lock.shield")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
-            Text("Health data sharing")
-                .font(.title2.bold())
-            Text("To answer your questions, the Coach sends your recent ring data (sleep, steps, heart rate, HRV, and goals) to a secure AI service (Groq). Your data is not stored by the service beyond the request.")
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal)
-            Button("I understand and agree") {
-                model.settings.coachConsentGiven = true
-            }
-            .buttonStyle(.borderedProminent)
-            .padding(.top, 8)
-        }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var chatContent: some View {
-        VStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(messages) { message in
-                            chatBubble(message)
-                        }
-                        if isSending {
-                            ProgressView()
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal)
-                        }
-                        if let errorMessage {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(errorMessage)
-                                    .font(.footnote)
-                                    .foregroundStyle(.red)
-                                Button("Retry") { retryLast() }
-                                    .font(.footnote)
-                            }
-                            .padding(.horizontal)
-                        }
-                        if !isOnline, let lastReply {
-                            Text("Offline. Last reply: \(lastReply)")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal)
-                        }
-                    }
-                    .padding()
-                }
-                .onChange(of: messages.count) { _, _ in
-                    if let last = messages.last {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
-                    }
-                }
-            }
-
-            HStack(spacing: 8) {
-                TextField("Ask about your data…", text: $input)
-                    .textFieldStyle(.roundedBorder)
-                    .submitLabel(.send)
-                    .onSubmit { send() }
-                Button { send() } label: {
-                    Image(systemName: "paperplane.fill")
-                }
-                .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty || isSending || !isOnline)
-            }
-            .padding()
+            hasConsented = UserDefaults.standard.bool(forKey: "haloProgress.coach.consent")
         }
     }
 
-    private func chatBubble(_ message: ChatMessage) -> some View {
-        HStack {
-            if message.role == "user" { Spacer() }
-            Text(message.text)
-                .padding(10)
-                .background(message.role == "user" ? Color.accentColor : Color(.systemGray5))
-                .foregroundStyle(message.role == "user" ? .white : .primary)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .frame(maxWidth: 280, alignment: message.role == "user" ? .trailing : .leading)
-            if message.role == "assistant" { Spacer() }
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("AI COACH")
+                .font(.system(size: 10.5, weight: .bold))
+                .tracking(1.5)
+                .foregroundStyle(Palette.muted)
+            Text("Coach")
+                .font(.system(size: 38, weight: .regular, design: .serif))
+                .foregroundStyle(Palette.ink)
+            Text("Ask about your sleep, steps, recovery, or habits.")
+                .font(.system(size: 14))
+                .foregroundStyle(Palette.muted)
         }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+    }
+
+    private var privacyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Privacy")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Palette.ink)
+            Text("Your messages and health context are sent to the AI service to generate a reply. They are not stored by Halo Progress.")
+                .font(.system(size: 12.5))
+                .foregroundStyle(Palette.muted)
+                .lineSpacing(2.5)
+            Button("I understand, continue") {
+                hasConsented = true
+                UserDefaults.standard.set(true, forKey: "haloProgress.coach.consent")
+            }
+            .buttonStyle(PrimaryButtonStyle(compact: true))
+        }
+        .card(padding: 18)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+    }
+
+    private var messagesList: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                if messages.isEmpty {
+                    emptyState
+                }
+                ForEach(messages) { message in
+                    ChatBubble(message: message)
+                }
+                if isSending {
+                    typingIndicator
+                }
+                if let errorMessage {
+                    errorBanner
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(Palette.muted)
+            Text("Start a conversation")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+            Text("Try: \"How did I sleep last night?\"")
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 40)
+    }
+
+    private var inputBar: some View {
+        HStack(spacing: 8) {
+            TextField("Ask your coach…", text: $draft, axis: .vertical)
+                .lineLimit(1...4)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Palette.surface2)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            Button {
+                send()
+            } label: {
+                Image(systemName: "arrow.up.circle.fill")
+                .font(.system(size: 26))
+                .foregroundStyle(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Palette.muted : Palette.goldStrong)
+            }
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(Palette.surface.opacity(0.96))
     }
 
     private func send() {
-        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        input = ""
+        draft = ""
         messages.append(ChatMessage(role: "user", text: text))
         persistMessages()
         isSending = true
@@ -154,6 +176,7 @@ struct AIChatView: View {
     }
 
     private func retryLast() {
+        guard messages.contains(where: { $0.role == "user" }) else { return }
         errorMessage = nil
         isSending = true
         Task { await fetchAndAppend() }
@@ -165,76 +188,26 @@ struct AIChatView: View {
             await MainActor.run {
                 messages.append(ChatMessage(role: "assistant", text: reply))
                 lastReply = reply
-                UserDefaults.standard.set(reply, forKey: lastReplyKey)
                 persistMessages()
                 isSending = false
             }
         } catch {
             await MainActor.run {
-                errorMessage = "Could not reach the coach. Check your connection."
+                errorMessage = "Could not reach the coach. Check your connection and try again."
                 isSending = false
             }
         }
     }
 
-    private func fetchReply() async throws -> String {
-        guard let url = backendURL else { throw URLError(.badURL) }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 30
-
-        let log = model.todayLog
-        let context: [String: Any] = [
-            "sleepMinutes": log?.sleepMinutes ?? NSNull(),
-            "deepSleepMinutes": log?.deepSleepMinutes ?? NSNull(),
-            "steps": log?.steps ?? NSNull(),
-            "restingHeartRate": log?.restingHeartRate ?? NSNull(),
-            "hrv": log?.hrv ?? NSNull(),
-            "spo2": log?.spo2 ?? NSNull(),
-            "skinTempC": log?.skinTempC ?? NSNull(),
-            "stress": log?.stress ?? NSNull(),
-            "stepGoal": model.settings.stepGoal,
-            "sleepGoalHours": model.settings.sleepGoalHours,
-        ]
-
-        let body: [String: Any] = [
-            "messages": messages.map { ["role": $0.role, "content": $0.text] },
-            "context": context,
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, _) = try await URLSession.shared.data(for: request)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw URLError(.cannotParseResponse)
-        }
-        if let reply = json["reply"] as? String { return reply }
-        if let error = json["error"] as? String {
-            throw NSError(domain: "AIChat", code: 0, userInfo: [NSLocalizedDescriptionKey: error])
-        }
-        throw URLError(.cannotParseResponse)
-    }
-
     private func loadMessages() {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
-           let decoded = try? JSONDecoder().decode([ChatMessage].self, from: data) {
-            messages = decoded
-        } else {
-            messages = [ChatMessage(role: "assistant", text: "Hi! Ask me anything about your ring data or your day.")]
-        }
-        lastReply = UserDefaults.standard.string(forKey: lastReplyKey)
+        guard let data = UserDefaults.standard.data(forKey: messagesKey),
+              let decoded = try? JSONDecoder().decode([ChatMessage].self, from: data) else { return }
+        messages = decoded
     }
 
     private func persistMessages() {
         if let data = try? JSONEncoder().encode(messages) {
-            UserDefaults.standard.set(data, forKey: storageKey)
+            UserDefaults.standard.set(data, forKey: messagesKey)
         }
-    }
-
-    private func startMonitor() {
-        monitor.pathUpdateHandler = { path in
-            DispatchQueue.main.async { isOnline = path.status == .satisfied }
-        }
-        monitor.start(queue: DispatchQueue(label: "netmonitor"))
     }
 }
