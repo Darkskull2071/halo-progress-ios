@@ -30,6 +30,8 @@ struct OnboardingView: View {
         }
     }
 
+    // MARK: - Sign in
+
     private var signIn: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -69,7 +71,7 @@ struct OnboardingView: View {
                 .padding(.top, 26)
                 .padding(.bottom, 26)
 
-                Text("Your ring.\nYour progress.")
+                Text("Your ring.\\nYour progress.")
                     .font(.system(size: 46, weight: .regular, design: .serif))
                     .foregroundStyle(Palette.ink)
                     .lineSpacing(-2)
@@ -100,6 +102,7 @@ struct OnboardingView: View {
                     .buttonStyle(SecondaryButtonStyle())
 
                     Button("Continue without an account") {
+                        model.settings.hasSignedIn = true
                         page = 1
                     }
                     .buttonStyle(.plain)
@@ -125,6 +128,8 @@ struct OnboardingView: View {
         .padding(.horizontal, 22)
         .padding(.bottom, 24)
     }
+
+    // MARK: - Setup
 
     private var setup: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -296,6 +301,7 @@ struct OnboardingView: View {
             Button("Start tracking") {
                 var clean = model.settings.sanitized()
                 clean.onboarded = true
+                clean.hasSignedIn = true
                 model.settings = clean
                 if healthSyncEnabled {
                     Task { await model.syncHealthKit() }
@@ -315,6 +321,8 @@ struct OnboardingView: View {
         .padding(.horizontal, 22)
     }
 
+    // MARK: - Sign-in handlers
+
     private func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) {
         switch result {
         case .success(let auth):
@@ -323,7 +331,8 @@ struct OnboardingView: View {
                 let last = credential.fullName?.familyName ?? ""
                 let name = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
                 if !name.isEmpty { signedInName = name }
-                if !signedInName.isEmpty { model.settings.name = signedInName }
+                model.settings.name = signedInName.isEmpty ? model.settings.name : signedInName
+                model.settings.hasSignedIn = true
             }
             page = 1
         case .failure(let error):
@@ -354,6 +363,7 @@ struct OnboardingView: View {
                 signedInName = name
                 model.settings.name = name
             }
+            model.settings.hasSignedIn = true
             page = 1
         }
     }
