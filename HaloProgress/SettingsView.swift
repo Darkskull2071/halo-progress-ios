@@ -325,9 +325,15 @@ struct SettingsView: View {
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Halo Progress")
-                    .font(.system(size: 18, weight: .regular, design: .serif))
-                    .foregroundStyle(Palette.ink)
+                Button("Log out") {
+                    var clean = model.settings.sanitized()
+                    clean.onboarded = false
+                    clean.hasSignedIn = false
+                    clean.name = ""
+                    model.settings = clean
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Palette.danger)
                 Spacer()
                 Text("v\(appVersion)")
                     .font(.system(size: 10.5, weight: .bold))
