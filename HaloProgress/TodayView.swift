@@ -32,6 +32,7 @@ struct TodayView: View {
                 weekCard
                 recoveryCard
                 vitalsCard
+                waterCard
                 if let insight = insightText {
                     insightCard(insight)
                 }
@@ -60,8 +61,6 @@ struct TodayView: View {
                 .environmentObject(model)
         }
     }
-
-    // MARK: - Header
 
     private var topBar: some View {
         HStack {
@@ -124,8 +123,6 @@ struct TodayView: View {
             .italic()
             .foregroundColor(Palette.goldStrong)
     }
-
-    // MARK: - Rings card
 
     private var ringsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -222,9 +219,6 @@ struct TodayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Actions
-
-    @ViewBuilder
     private var actions: some View {
         VStack(spacing: 9) {
             if model.ring.state == .connected {
@@ -275,8 +269,6 @@ struct TodayView: View {
         }
         .padding(.top, 2)
     }
-
-    // MARK: - Week strip
 
     private var weekCard: some View {
         let days = DayKey.lastNDays(7, endingAt: today)
@@ -348,8 +340,6 @@ struct TodayView: View {
         }
         .card()
     }
-
-    // MARK: - Recovery
 
     private var recoveryCard: some View {
         let prior = priorValues()
@@ -473,8 +463,6 @@ struct TodayView: View {
         )
     }
 
-    // MARK: - Vitals
-
     private var vitalsCard: some View {
         let columns = [
             GridItem(.flexible(), spacing: 12),
@@ -513,6 +501,12 @@ struct TodayView: View {
                     value: log?.restingHeartRate.map { "\($0)" },
                     unit: "bpm"
                 )
+                vitalTile(
+                    title: "Weight",
+                    dot: Palette.steps,
+                    value: (log?.weightKg ?? model.settings.weightKg).map { "\($0)" },
+                    unit: "kg"
+                )
             }
         }
         .card()
@@ -544,7 +538,49 @@ struct TodayView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: 0xEFE6DA), lineWidth: 1))
     }
 
-    // MARK: - Insight
+    private var waterCard: some View {
+        let goal = model.settings.waterGoalGlasses
+        let current = (model.todayLog?.waterGlasses) ?? 0
+        let fraction = goal > 0 ? min(1.0, Double(current) / Double(goal)) : 0
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                SectionTitle(eyebrow: "Hydration", title: "Water")
+                Spacer()
+                Text("\(current) of \(goal) glasses")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Palette.muted)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(hex: 0xEEE6DA))
+                    Capsule().fill(Palette.hrv)
+                        .frame(width: max(fraction > 0 ? 8 : 0, proxy.size.width * fraction))
+                }
+            }
+            .frame(height: 8)
+            HStack(spacing: 8) {
+                Button {
+                    var log = model.todayLog ?? DailyLog(day: today)
+                    log.waterGlasses = (log.waterGlasses ?? 0) + 1
+                    model.saveLog(log)
+                    model.objectWillChange.send()
+                } label: {
+                    Label("Add glass", systemImage: "plus")
+                }
+                .buttonStyle(SecondaryButtonStyle(compact: true))
+                Button {
+                    var log = model.todayLog ?? DailyLog(day: today)
+                    log.waterGlasses = max(0, (log.waterGlasses ?? 0) - 1)
+                    model.saveLog(log)
+                    model.objectWillChange.send()
+                } label: {
+                    Label("Remove", systemImage: "minus")
+                }
+                .buttonStyle(SecondaryButtonStyle(compact: true))
+            }
+        }
+        .card()
+    }
 
     private var insightText: String? {
         let weekDays = DayKey.lastNDays(7, endingAt: today)

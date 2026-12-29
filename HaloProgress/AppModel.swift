@@ -8,6 +8,8 @@ final class AppModel: ObservableObject {
             guard !isLoading else { return }
             persistSettings()
             applySettingsToRing()
+            NotificationManager.shared.scheduleBedtime(hour: settings.bedtimeHour, minute: settings.bedtimeMinute, enabled: settings.bedtimeReminderEnabled)
+            NotificationManager.shared.scheduleMoveReminder(hour: settings.moveHour, minute: settings.moveMinute, enabled: settings.moveReminderEnabled)
         }
     }
     @Published private var storedLogs: [String: DailyLog] = [:]
@@ -122,8 +124,6 @@ final class AppModel: ObservableObject {
         objectWillChange.send()
     }
 
-    // MARK: - Logs
-
     func log(for day: String) -> DailyLog? {
         logs[day]
     }
@@ -191,6 +191,36 @@ final class AppModel: ObservableObject {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         do {
             try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    func exportCSVURL() -> URL? {
+        var lines = ["day,sleepMinutes,deepSleepMinutes,steps,restingHeartRate,hrv,spo2,skinTempC,stress,waterGlasses,weightKg"]
+        for day in DayKey.lastNDays(365, endingAt: DayKey.todayKey()) {
+            guard let log = storedLogs[day] else { continue }
+            let row: [String] = [
+                day,
+                log.sleepMinutes.map(String.init) ?? "",
+                log.deepSleepMinutes.map(String.init) ?? "",
+                log.steps.map(String.init) ?? "",
+                log.restingHeartRate.map(String.init) ?? "",
+                log.hrv.map(String.init) ?? "",
+                log.spo2.map { String(format: "%.1f", $0) } ?? "",
+                log.skinTempC.map { String(format: "%.1f", $0) } ?? "",
+                log.stress.map(String.init) ?? "",
+                log.waterGlasses.map(String.init) ?? "",
+                log.weightKg.map(String.init) ?? ""
+            ]
+            lines.append(row.joined(separator: ","))
+        }
+        let csv = lines.joined(separator: "\n")
+        let name = "HaloProgress-\(DayKey.todayKey()).csv"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do {
+            try csv.write(to: url, atomically: true, encoding: .utf8)
             return url
         } catch {
             return nil
