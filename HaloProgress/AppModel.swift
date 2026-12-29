@@ -93,6 +93,7 @@ final class AppModel: ObservableObject {
         if log.hasData { storedLogs[log.day] = log.sanitized() }
         persistLogs()
         objectWillChange.send()
+        sendToWidget()
     }
 
     func syncNow() {
@@ -101,6 +102,7 @@ final class AppModel: ObservableObject {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             self.sendToWatch()
+            self.sendToWidget()
         }
     }
 
@@ -120,6 +122,22 @@ final class AppModel: ObservableObject {
             updatedAt: Date()
         )
         WatchSyncManager.shared.send(data)
+    }
+
+    func sendToWidget() {
+        let log = todayLog
+        let progress = self.progress(for: DayKey.todayKey())
+        let data = WidgetData(
+            sleepPct: progress.sleepPct,
+            stepsPct: progress.stepsPct,
+            recoveryPct: progress.recoveryPct,
+            overall: progress.overall,
+            sleepText: formatSleep(log?.sleepMinutes),
+            stepsText: formatSteps(log?.steps),
+            recoveryText: recoveryScore(for: log).map(String.init) ?? "—",
+            updatedAt: Date()
+        )
+        data.save()
     }
 
     private func applyRing(_ aggregates: [RingAggregate]) {
@@ -144,6 +162,7 @@ final class AppModel: ObservableObject {
         }
         persistLogs()
         objectWillChange.send()
+        sendToWidget()
     }
 
     func log(for day: String) -> DailyLog? {
@@ -164,6 +183,7 @@ final class AppModel: ObservableObject {
         }
         persistLogs()
         sendToWatch()
+        sendToWidget()
     }
 
     func deleteLog(day: String) {
