@@ -13,11 +13,21 @@ struct UserSettings: Codable, Equatable {
     var spo2MonitoringEnabled: Bool = true
     var onboarded: Bool = false
     var coachConsentGiven: Bool = false
+    var temperatureUnit: String = "celsius"
+
+    var usesFahrenheit: Bool { temperatureUnit == "fahrenheit" }
+
+    func temperatureDisplay(_ celsius: Double) -> String {
+        if usesFahrenheit {
+            return "\(formatDecimal(celsius * 9.0 / 5.0 + 32.0))°F"
+        }
+        return "\(formatDecimal(celsius))°C"
+    }
 
     enum CodingKeys: String, CodingKey {
         case name, sleepGoalHours, stepGoal, age, sex, heightCm, weightKg
         case hrMonitoringEnabled, hrIntervalMinutes, spo2MonitoringEnabled
-        case onboarded, coachConsentGiven
+        case onboarded, coachConsentGiven, temperatureUnit
     }
 
     init() {}
@@ -36,6 +46,7 @@ struct UserSettings: Codable, Equatable {
         spo2MonitoringEnabled = try c.decodeIfPresent(Bool.self, forKey: .spo2MonitoringEnabled) ?? true
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
         coachConsentGiven = try c.decodeIfPresent(Bool.self, forKey: .coachConsentGiven) ?? false
+        temperatureUnit = try c.decodeIfPresent(String.self, forKey: .temperatureUnit) ?? "celsius"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -52,5 +63,6 @@ struct UserSettings: Codable, Equatable {
         try c.encode(spo2MonitoringEnabled, forKey: .spo2MonitoringEnabled)
         try c.encode(onboarded, forKey: .onboarded)
         try c.encode(coachConsentGiven, forKey: .coachConsentGiven)
+        try c.encode(temperatureUnit, forKey: .temperatureUnit)
     }
 }
