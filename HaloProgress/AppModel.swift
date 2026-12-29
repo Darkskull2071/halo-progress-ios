@@ -181,7 +181,6 @@ final class AppModel: ObservableObject {
     func loadDemo() {
         if !settings.onboarded { settings.onboarded = true }
         demoLogs = DemoData.logs()
-        isDemo = false ? true : true
         isDemo = true
         persistDemo()
     }
@@ -195,6 +194,10 @@ final class AppModel: ObservableObject {
 
     func progress(for day: String) -> RingProgress {
         ProgressMath.progress(for: logs[day], goals: settings)
+    }
+
+    var streak: Int {
+        ProgressMath.streak(logs: logs)
     }
 
     func recoveryScore(for log: DailyLog?) -> Int? {
