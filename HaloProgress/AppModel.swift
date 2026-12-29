@@ -14,7 +14,6 @@ final class AppModel: ObservableObject {
     @Published private var demoLogs: [String: DailyLog] = [:]
     @Published private(set) var isDemo = false
 
-    /// Logs shown in the app. Sample data is an overlay and never replaces saved logs.
     var logs: [String: DailyLog] {
         isDemo ? demoLogs : storedLogs
     }
@@ -61,8 +60,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - Ring bridge
-
     private func applySettingsToRing() {
         ring.configuration = RingConfiguration(
             profile: RingProfile(
@@ -101,8 +98,6 @@ final class AppModel: ObservableObject {
         persistLogs()
     }
 
-    // MARK: - Logs
-
     func log(for day: String) -> DailyLog? {
         logs[day]
     }
@@ -111,7 +106,6 @@ final class AppModel: ObservableObject {
         logs[DayKey.todayKey()]
     }
 
-    /// Saving is blocked while sample data is shown, so example values can never overwrite real logs.
     func saveLog(_ log: DailyLog) {
         guard !isDemo else { return }
         let clean = log.sanitized()
@@ -135,8 +129,6 @@ final class AppModel: ObservableObject {
         persistLogs()
     }
 
-    // MARK: - Demo data
-
     func loadDemo() {
         if !settings.onboarded { settings.onboarded = true }
         demoLogs = DemoData.logs()
@@ -151,8 +143,6 @@ final class AppModel: ObservableObject {
         persistDemo()
     }
 
-    // MARK: - Progress helpers
-
     func progress(for day: String) -> RingProgress {
         ProgressMath.progress(for: logs[day], goals: settings)
     }
@@ -164,8 +154,6 @@ final class AppModel: ObservableObject {
     func recoveryScore(for log: DailyLog?) -> Int? {
         ProgressMath.recoveryScore(for: log, sleepGoalHours: settings.sleepGoalHours)
     }
-
-    // MARK: - Backup
 
     func exportBackupURL() -> URL? {
         let backup = BackupFile(settings: settings, logs: storedLogs)
@@ -182,8 +170,6 @@ final class AppModel: ObservableObject {
             return nil
         }
     }
-
-    // MARK: - Persistence
 
     private func persistSettings() {
         if let data = try? JSONEncoder().encode(settings) {
