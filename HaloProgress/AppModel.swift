@@ -90,6 +90,12 @@ final class AppModel: ObservableObject {
         log.updatedAt = Date()
         if log.hasData { storedLogs[log.day] = log.sanitized() }
         persistLogs()
+        objectWillChange.send()
+    }
+
+    func syncNow() {
+        ring.syncNow()
+        Task { await syncHealthKit() }
     }
 
     private func applyRing(_ aggregates: [RingAggregate]) {
@@ -113,7 +119,10 @@ final class AppModel: ObservableObject {
             storedLogs[aggregate.day] = log.sanitized()
         }
         persistLogs()
+        objectWillChange.send()
     }
+
+    // MARK: - Logs
 
     func log(for day: String) -> DailyLog? {
         logs[day]
