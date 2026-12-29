@@ -1,8 +1,13 @@
 import SwiftUI
+import AuthenticationServices
+import GoogleSignIn
 
 struct OnboardingView: View {
     @EnvironmentObject private var model: AppModel
     @State private var page = 0
+    @State private var signedInName: String = ""
+    @State private var healthSyncEnabled: Bool = true
+    @State private var signInError: String?
 
     private let sampleProgress = RingProgress(
         sleepPct: 0.92,
@@ -16,7 +21,7 @@ struct OnboardingView: View {
             ScreenBackground()
             ScrollView {
                 if page == 0 {
-                    welcome
+                    signIn
                 } else {
                     setup
                 }
@@ -25,7 +30,7 @@ struct OnboardingView: View {
         }
     }
 
-    private var welcome: some View {
+    private var signIn: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("FOR HALO RING 4")
@@ -74,26 +79,40 @@ struct OnboardingView: View {
                     .lineSpacing(4)
                     .padding(.top, 14)
 
-                HStack(spacing: 8) {
-                    feature(icon: "moon.stars.fill", label: "Sleep", tint: Palette.sleep, background: Color(hex: 0xE5EEF6))
-                    feature(icon: "figure.walk", label: "Steps", tint: Palette.steps, background: Color(hex: 0xF8E6DC))
-                    feature(icon: "heart.fill", label: "Recovery", tint: Palette.active, background: Color(hex: 0xE5EFE0))
+                VStack(spacing: 10) {
+                    SignInWithAppleButton(.signIn) { request in
+                        request.requestedScopes = [.fullName, .email]
+                    } onCompletion: { result in
+                        handleAppleSignIn(result)
+                    }
+                    .signInWithAppleButtonStyle(.black)
+                    .frame(height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                    Button {
+                        handleGoogleSignIn()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "g.circle.fill")
+                            Text("Continue with Google")
+                        }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+
+                    Button("Continue without an account") {
+                        page = 1
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Palette.muted)
                 }
                 .padding(.top, 22)
 
-                VStack(spacing: 9) {
-                    Button {
-                        page = 1
-                    } label: {
-                        Label("Get started", systemImage: "arrow.right")
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.top, 22)
-
-                    Button("Explore with demo data") {
-                        model.loadDemo()
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
+                if let signInError {
+                    Text(signInError)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(.top, 8)
                 }
 
                 Text("No account needed. Your readings stay on this iPhone.")
@@ -152,45 +171,62 @@ struct OnboardingView: View {
                     )
             }
             .padding(.top, 22)
+            .onAppear {
+                if !signedInName.isEmpty && model.settings.name.isEmpty {
+                    model.settings.name = signedInName
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("APPLE HEALTH")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .tracking(1.3)
+                    .foregroundStyle(Palette.muted)
+                Toggle(isOn: $healthSyncEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sync to Apple Health")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Palette.ink)
+                        Text("Import steps, sleep, and heart rate from Apple Health.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.muted)
+                    }
+                }
+                .tint(Palette.goldStrong)
+            }
+            .padding(.top, 14)
 
             VStack(alignment: .leading, spacing: 0) {
                 Text("DAILY GOALS")
                     .font(.system(size: 10.5, weight: .bold))
                     .tracking(1.3)
                     .foregroundStyle(Palette.muted)
-                    .padding(.bottom, 8)
+                    .padding(.top, 14)
+
                 StepperRow(
-                    icon: "moon.stars.fill",
+                    icon: "moon.fill",
                     tint: Palette.sleep,
-                    iconBackground: Color(hex: 0xE5EEF6),
-                    title: "Sleep",
-                    subtitle: "Each night",
-                    valueText: formatSleepGoal(model.settings.sleepGoalHours),
+                    iconBackground: Color(hex: 0xEAF0FA),
+                    title: "Sleep goal",
+                    subtitle: "Hours",
+                    valueText: "\(formatDecimal(model.settings.sleepGoalHours)) h",
                     canDecrease: model.settings.sleepGoalHours > 5,
                     canIncrease: model.settings.sleepGoalHours < 12,
-                    onDecrease: {
-                        model.settings.sleepGoalHours = max(5, model.settings.sleepGoalHours - 0.5)
-                    },
-                    onIncrease: {
-                        model.settings.sleepGoalHours = min(12, model.settings.sleepGoalHours + 0.5)
-                    }
+                    onDecrease: { model.settings.sleepGoalHours = max(5, model.settings.sleepGoalHours - 0.5) },
+                    onIncrease: { model.settings.sleepGoalHours = min(12, model.settings.sleepGoalHours + 0.5) }
                 )
                 Divider().overlay(Palette.line).padding(.vertical, 12)
                 StepperRow(
                     icon: "figure.walk",
                     tint: Palette.steps,
-                    iconBackground: Color(hex: 0xF8E6DC),
-                    title: "Steps",
-                    subtitle: "Each day",
-                    valueText: formatSteps(model.settings.stepGoal),
+                    iconBackground: Color(hex: 0xFDF3DD),
+                    title: "Step goal",
+                    subtitle: "Steps",
+                    valueText: "\(model.settings.stepGoal)",
                     canDecrease: model.settings.stepGoal > 1000,
                     canIncrease: model.settings.stepGoal < 100000,
-                    onDecrease: {
-                        model.settings.stepGoal = max(1000, model.settings.stepGoal - 500)
-                    },
-                    onIncrease: {
-                        model.settings.stepGoal = min(100000, model.settings.stepGoal + 500)
-                    }
+                    onDecrease: { model.settings.stepGoal = max(1000, model.settings.stepGoal - 100) },
+                    onIncrease: { model.settings.stepGoal = min(100000, model.settings.stepGoal + 100) }
                 )
             }
             .padding(16)
@@ -200,20 +236,21 @@ struct OnboardingView: View {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .stroke(Palette.line.opacity(0.9), lineWidth: 1)
             )
-            .padding(.top, 18)
+            .padding(.top, 14)
+
+            Text("YOUR PROFILE")
+                .font(.system(size: 10.5, weight: .bold))
+                .tracking(1.3)
+                .foregroundStyle(Palette.muted)
+                .padding(.top, 18)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("FOR YOUR RING")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .tracking(1.3)
-                    .foregroundStyle(Palette.muted)
-                    .padding(.bottom, 8)
                 StepperRow(
                     icon: "person.fill",
                     tint: Palette.active,
                     iconBackground: Color(hex: 0xE5EFE0),
                     title: "Age",
-                    subtitle: "Used by the ring",
+                    subtitle: "Years",
                     valueText: "\(model.settings.age)",
                     canDecrease: model.settings.age > 13,
                     canIncrease: model.settings.age < 100,
@@ -254,12 +291,15 @@ struct OnboardingView: View {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .stroke(Palette.line.opacity(0.9), lineWidth: 1)
             )
-            .padding(.top, 14)
+            .padding(.top, 8)
 
             Button("Start tracking") {
                 var clean = model.settings.sanitized()
                 clean.onboarded = true
                 model.settings = clean
+                if healthSyncEnabled {
+                    Task { await model.syncHealthKit() }
+                }
             }
             .buttonStyle(PrimaryButtonStyle())
             .padding(.top, 20)
@@ -273,6 +313,49 @@ struct OnboardingView: View {
                 .padding(.bottom, 24)
         }
         .padding(.horizontal, 22)
+    }
+
+    private func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let auth):
+            if let credential = auth.credential as? ASAuthorizationAppleIDCredential {
+                let first = credential.fullName?.givenName ?? ""
+                let last = credential.fullName?.familyName ?? ""
+                let name = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
+                if !name.isEmpty { signedInName = name }
+                if !signedInName.isEmpty { model.settings.name = signedInName }
+            }
+            page = 1
+        case .failure(let error):
+            signInError = error.localizedDescription
+        }
+    }
+
+    private func handleGoogleSignIn() {
+        guard let clientID = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String,
+              !clientID.isEmpty else {
+            signInError = "Google sign-in needs a client ID. Add GIDClientID to Info.plist."
+            page = 1
+            return
+        }
+        let config = GIDConfiguration(clientID: clientID)
+        GIDSignIn.sharedInstance.configuration = config
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let root = windowScene.windows.first?.rootViewController else {
+            signInError = "Unable to start Google sign-in."
+            return
+        }
+        GIDSignIn.sharedInstance.signIn(withPresenting: root) { result, error in
+            if let error {
+                signInError = error.localizedDescription
+                return
+            }
+            if let name = result?.user.profile?.name, !name.isEmpty {
+                signedInName = name
+                model.settings.name = name
+            }
+            page = 1
+        }
     }
 
     private func feature(icon: String, label: String, tint: Color, background: Color) -> some View {
