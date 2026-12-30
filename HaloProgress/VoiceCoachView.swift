@@ -14,6 +14,7 @@ struct VoiceCoachView: View {
     @State private var recognitionTask: SFSpeechRecognitionTask?
     @State private var audioEngine = AVAudioEngine()
     @State private var synthesizer = AVSpeechSynthesizer()
+    @State private var audioRouteName = ""
 
     private var backendURL: URL? {
         if let value = Bundle.main.object(forInfoDictionaryKey: "AIChatBackendURL") as? String,
@@ -23,52 +24,100 @@ struct VoiceCoachView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                Text(transcript.isEmpty ? "Tap the mic and speak." : transcript)
-                    .font(.title3)
-                    .multilineTextAlignment(.center)
-                    .padding()
-                    .frame(maxWidth: .infinity, minHeight: 80)
+            if !model.settings.coachConsentGiven {
+                consentView
+            } else {
+                VStack(spacing: 24) {
+                    Text("Audio route: \(audioRouteName.isEmpty ? "Unknown" : audioRouteName)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
 
-                if isSending {
-                    ProgressView("Thinking…")
-                }
-
-                if !reply.isEmpty {
-                    Text(reply)
-                        .font(.body)
+                    Text(transcript.isEmpty ? "Tap the mic and speak." : transcript)
+                        .font(.title3)
+                        .multilineTextAlignment(.center)
                         .padding()
-                        .background(Color(.systemGray5))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
+                        .frame(maxWidth: .infinity, minHeight: 80)
 
-                if let errorMessage {
-                    Text(errorMessage).foregroundStyle(.red).font(.footnote)
-                }
+                    if isSending {
+                        ProgressView("Thinking…")
+                    }
 
-                Button {
-                    isListening ? stopListening() : startListening()
-                } label: {
-                    Image(systemName: isListening ? "stop.circle.fill" : "mic.circle.fill")
-                        .font(.system(size: 72))
-                        .foregroundStyle(isListening ? .red : .accentColor)
-                }
-                .padding(.top, 16)
+                    if !reply.isEmpty {
+                        Text(reply)
+                            .font(.body)
+                            .padding()
+                            .background(Color(.systemGray5))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
 
-                Text(isListening ? "Listening…" : "Tap to speak")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .padding()
-            .navigationTitle("Voice Coach")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Speak reply") { speak(reply) }
-                        .disabled(reply.isEmpty)
+                    if let errorMessage {
+                        Text(errorMessage).foregroundStyle(.red).font(.footnote)
+                    }
+
+                    Button {
+                        isListening ? stopListening() : startListening()
+                    } label: {
+                        Image(systemName: isListening ? "stop.circle.fill" : "mic.circle.fill")
+                            .font(.system(size: 72))
+                            .foregroundStyle(isListening ? .red : .accentColor)
+                    }
+                    .padding(.top, 16)
+
+                    Text(isListening ? "Listening…" : "Tap to speak")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+                .navigationTitle("Voice Coach")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Speak reply") { speak(reply) }
+                            .disabled(reply.isEmpty)
+                    }
                 }
             }
         }
-        .onAppear { requestPermissions() }
+        .onAppear {
+            requestPermissions()
+            updateAudioRoute()
+            NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { _ in
+                updateAudioRoute()
+            }
+        }
+        .onDisappear {
+            NotificationCenter.default.removeObserver(self, name: AVAudioSession.routeChangeNotification, object: nil)
+        }
+    }
+
+    private var consentView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "lock.shield")
+                .font(.system(size: 48))
+                .foregroundStyle(.secondary)
+            Text("Health data sharing")
+                .font(.title2.bold())
+            Text("To answer your questions, the Voice Coach sends your recent ring data (sleep, steps, heart rate, HRV, and goals) to a secure AI service (Groq). Your data is not stored by the service beyond the request.")
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal)
+            Button("I understand and agree") {
+                model.settings.coachConsentGiven = true
+            }
+            .buttonStyle(.borderedProminent)
+            .padding(.top, 8)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func updateAudioRoute() {
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs
+        let inputs = session.currentRoute.inputs
+        let outputName = outputs.first?.portName ?? "Speaker"
+        let inputName = inputs.first?.portName ?? "Mic"
+        audioRouteName = "\(inputName) → \(outputName)"
     }
 
     private func requestPermissions() {
@@ -122,6 +171,7 @@ struct VoiceCoachView: View {
             return
         }
         isListening = true
+        updateAudioRoute()
     }
 
     private func stopListening() {
