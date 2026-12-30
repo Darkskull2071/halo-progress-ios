@@ -130,14 +130,25 @@ struct AIChatView: View {
 
             HStack(spacing: 8) {
                 TextField("Ask about your data…", text: $input)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
                     .submitLabel(.send)
                     .onSubmit { send() }
+                Button { showVoiceCoach = true } label: {
+                    Image(systemName: "mic.fill")
+                }
+                .disabled(isSending || !isOnline)
                 Button { send() } label: {
                     Image(systemName: "paperplane.fill")
                 }
                 .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty || isSending || !isOnline)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(.white.opacity(0.2), lineWidth: 0.5)
+            )
             .padding()
         }
     }
