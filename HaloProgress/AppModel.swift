@@ -209,6 +209,13 @@ final class AppModel: ObservableObject {
         persistLogs()
         sendToWatch()
         sendToWidget()
+        if settings.healthWriteConsentGiven {
+            Task { _ = await saveWaterToHealthKit() }
+            if let weight = log.weightKg {
+                if weight != settings.weightKg { settings.weightKg = weight }
+                Task { _ = await saveWeightToHealthKit() }
+            }
+        }
     }
 
     func deleteLog(day: String) {

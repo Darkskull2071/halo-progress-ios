@@ -39,7 +39,6 @@ struct SettingsView: View {
                 preferencesCard
                 remindersCard
                 appearanceCard
-                healthCard
                 loggingCard
                 dataCard
                 linksCard
@@ -412,90 +411,6 @@ struct SettingsView: View {
             }
         }
         .card(padding: 18)
-    }
-
-    // MARK: - Health write-back
-
-    private var healthCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(eyebrow: "Apple Health", title: "Save to Health")
-            if !model.settings.healthWriteConsentGiven {
-                Text("Allow Halo Progress to write water intake, weight, and workouts to Apple Health.")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Palette.muted)
-                    .lineSpacing(2.5)
-                Button("I understand and agree") {
-                    model.settings.healthWriteConsentGiven = true
-                }
-                .buttonStyle(PrimaryButtonStyle(compact: true))
-            } else {
-                if let status = healthWriteStatus {
-                    Text(status)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(Palette.ink2)
-                }
-                HStack(spacing: 8) {
-                    Button {
-                        Task {
-                            let ok = await model.saveWaterToHealthKit()
-                            healthWriteStatus = ok ? "Water saved." : "Could not save water."
-                        }
-                    } label: {
-                        Label("Save water", systemImage: "drop.fill")
-                    }
-                    .buttonStyle(SecondaryButtonStyle(compact: true))
-
-                    Button {
-                        Task {
-                            let ok = await model.saveWeightToHealthKit()
-                            healthWriteStatus = ok ? "Weight saved." : "Could not save weight."
-                        }
-                    } label: {
-                        Label("Save weight", systemImage: "scalemass.fill")
-                    }
-                    .buttonStyle(SecondaryButtonStyle(compact: true))
-                }
-                Button {
-                    showWorkoutSheet = true
-                } label: {
-                    Label("Log workout", systemImage: "figure.run")
-                }
-                .buttonStyle(SecondaryButtonStyle(compact: true))
-
-                Button("Revoke Health write access") {
-                    model.settings.healthWriteConsentGiven = false
-                    healthWriteStatus = nil
-                }
-                .buttonStyle(DangerButtonStyle())
-            }
-        }
-        .card(padding: 18)
-        .sheet(isPresented: $showWorkoutSheet) {
-            NavigationStack {
-                VStack(spacing: 16) {
-                    Picker("Type", selection: $workoutTypeIndex) {
-                        Text("Walking").tag(0)
-                        Text("Running").tag(1)
-                        Text("Cycling").tag(2)
-                        Text("Strength").tag(3)
-                    }
-                    .pickerStyle(.segmented)
-                    Stepper("Duration: \(workoutMinutes) min", value: $workoutMinutes, in: 5...180, step: 5)
-                    Button("Save workout") {
-                        let types: [HKWorkoutActivityType] = [.walking, .running, .cycling, .traditionalStrengthTraining]
-                        let type = types[workoutTypeIndex]
-                        Task {
-                            let ok = await model.saveWorkoutToHealthKit(activityType: type, durationMinutes: workoutMinutes)
-                            healthWriteStatus = ok ? "Workout saved." : "Could not save workout."
-                            showWorkoutSheet = false
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle(compact: true))
-                }
-                .padding()
-                .navigationTitle("Log workout")
-            }
-        }
     }
 
     // MARK: - Logging
