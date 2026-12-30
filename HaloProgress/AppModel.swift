@@ -17,6 +17,7 @@ final class AppModel: ObservableObject {
     @Published private var demoLogs: [String: DailyLog] = [:]
     @Published private(set) var isDemo = false
 
+    /// Logs shown in the app. Sample data is an overlay and never replaces saved logs.
     var logs: [String: DailyLog] {
         isDemo ? demoLogs : storedLogs
     }
@@ -59,11 +60,11 @@ final class AppModel: ObservableObject {
             self?.applyRing(aggregates)
         }
         ringSubscription = ring.objectWillChange.sink { [weak self] _ in
-            Task { @MainActor in
-                self?.objectWillChange.send()
-            }
+            self?.objectWillChange.send()
         }
     }
+
+    // MARK: - Ring bridge
 
     private func applySettingsToRing() {
         ring.configuration = RingConfiguration(
@@ -83,9 +84,10 @@ final class AppModel: ObservableObject {
     func syncHealthKit() async {
         guard healthKit.isAvailable else { return }
         _ = await healthKit.requestAuthorization()
-        let steps = await healthKit.fetchTodaySteps()
-        let sleep = await healthKit.fetchLastNightSleepMinutes()
-        let hr = await healthKit.fetchRestingHeartRate()
+        async let stepsTask = healthKit.fetchTodaySteps()
+        async let sleepTask = healthKit.fetchLastNightSleepMinutes()
+        async let hrTask = healthKit.fetchRestingHeartRate()
+        let (steps, sleep, hr) = await (stepsTask, sleepTask, hrTask)
         var log = storedLogs[DayKey.todayKey()] ?? DailyLog(day: DayKey.todayKey())
         if let v = steps { log.steps = v }
         if let v = sleep { log.sleepMinutes = v }
@@ -95,6 +97,25 @@ final class AppModel: ObservableObject {
         persistLogs()
         objectWillChange.send()
         sendToWidget()
+    }
+
+    func saveWaterToHealthKit() async -> Bool {
+        guard settings.healthWriteConsentGiven else { return false }
+        _ = await healthKit.requestWriteAuthorization()
+        let glasses = todayLog?.waterGlasses ?? 0
+        return await healthKit.saveWater(glasses: glasses)
+    }
+
+    func saveWeightToHealthKit() async -> Bool {
+        guard settings.healthWriteConsentGiven else { return false }
+        _ = await healthKit.requestWriteAuthorization()
+        return await healthKit.saveWeight(kg: settings.weightKg)
+    }
+
+    func saveWorkoutToHealthKit(activityType: HKWorkoutActivityType, durationMinutes: Int) async -> Bool {
+        guard settings.healthWriteConsentGiven else { return false }
+        _ = await healthKit.requestWriteAuthorization()
+        return await healthKit.saveWorkout(activityType: activityType, durationMinutes: durationMinutes)
     }
 
     func syncNow() {
@@ -141,25 +162,6 @@ final class AppModel: ObservableObject {
         data.save()
     }
 
-    func saveWaterToHealthKit() async -> Bool {
-        guard settings.healthWriteConsentGiven else { return false }
-        _ = await healthKit.requestWriteAuthorization()
-        let glasses = todayLog?.waterGlasses ?? 0
-        return await healthKit.saveWater(glasses: glasses)
-    }
-
-    func saveWeightToHealthKit() async -> Bool {
-        guard settings.healthWriteConsentGiven else { return false }
-        _ = await healthKit.requestWriteAuthorization()
-        return await healthKit.saveWeight(kg: settings.weightKg)
-    }
-
-    func saveWorkoutToHealthKit(activityType: HKWorkoutActivityType, durationMinutes: Int) async -> Bool {
-        guard settings.healthWriteConsentGiven else { return false }
-        _ = await healthKit.requestWriteAuthorization()
-        return await healthKit.saveWorkout(activityType: activityType, durationMinutes: durationMinutes)
-    }
-
     private func applyRing(_ aggregates: [RingAggregate]) {
         if isDemo {
             isDemo = false
@@ -185,6 +187,8 @@ final class AppModel: ObservableObject {
         sendToWidget()
     }
 
+    // MARK: - Logs
+
     func log(for day: String) -> DailyLog? {
         logs[day]
     }
@@ -193,6 +197,7 @@ final class AppModel: ObservableObject {
         logs[DayKey.todayKey()]
     }
 
+    /// Saving is blocked while sample data is shown, so example values can never overwrite real logs.
     func saveLog(_ log: DailyLog) {
         guard !isDemo else { return }
         let clean = log.sanitized()
@@ -218,6 +223,8 @@ final class AppModel: ObservableObject {
         persistLogs()
     }
 
+    // MARK: - Demo data
+
     func loadDemo() {
         if !settings.onboarded { settings.onboarded = true }
         demoLogs = DemoData.logs()
@@ -232,6 +239,8 @@ final class AppModel: ObservableObject {
         persistDemo()
     }
 
+    // MARK: - Progress helpers
+
     func progress(for day: String) -> RingProgress {
         ProgressMath.progress(for: logs[day], goals: settings)
     }
@@ -243,6 +252,8 @@ final class AppModel: ObservableObject {
     func recoveryScore(for log: DailyLog?) -> Int? {
         ProgressMath.recoveryScore(for: log, sleepGoalHours: settings.sleepGoalHours)
     }
+
+    // MARK: - Backup
 
     func exportBackupURL() -> URL? {
         let backup = BackupFile(settings: settings, logs: storedLogs)
@@ -289,6 +300,8 @@ final class AppModel: ObservableObject {
             return nil
         }
     }
+
+    // MARK: - Persistence
 
     private func persistSettings() {
         if let data = try? JSONEncoder().encode(settings) {
