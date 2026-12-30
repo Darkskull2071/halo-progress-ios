@@ -83,7 +83,7 @@ struct ErrorBanner: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: 0xF8E5E2))
+        .background(Palette.dangerSoft)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
