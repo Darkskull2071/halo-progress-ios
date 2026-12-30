@@ -15,6 +15,7 @@ struct VoiceCoachView: View {
     @State private var audioEngine = AVAudioEngine()
     @State private var synthesizer = AVSpeechSynthesizer()
     @State private var audioRouteName = ""
+    @State private var routeObserver: NSObjectProtocol?
 
     private var backendURL: URL? {
         if let value = Bundle.main.object(forInfoDictionaryKey: "AIChatBackendURL") as? String,
@@ -80,12 +81,15 @@ struct VoiceCoachView: View {
         .onAppear {
             requestPermissions()
             updateAudioRoute()
-            NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { _ in
+            routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { _ in
                 updateAudioRoute()
             }
         }
         .onDisappear {
-            NotificationCenter.default.removeObserver(self, name: AVAudioSession.routeChangeNotification, object: nil)
+            if let routeObserver {
+                NotificationCenter.default.removeObserver(routeObserver)
+            }
+            routeObserver = nil
         }
     }
 
