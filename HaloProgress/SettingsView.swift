@@ -1,4 +1,5 @@
 import SwiftUI
+import HealthKit
 
 private struct DangerButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -20,6 +21,10 @@ struct SettingsView: View {
     @State private var backupURL: URL?
     @State private var showClearConfirm = false
     @State private var showForgetConfirm = false
+    @State private var showWorkoutSheet = false
+    @State private var workoutMinutes = 30
+    @State private var workoutTypeIndex = 0
+    @State private var healthWriteStatus: String?
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
@@ -32,8 +37,9 @@ struct SettingsView: View {
                 ringCard
                 goalsCard
                 preferencesCard
-                remindersCard
+                healthCard
                 appearanceCard
+                remindersCard
                 loggingCard
                 dataCard
                 linksCard
@@ -58,6 +64,32 @@ struct SettingsView: View {
         .sheet(isPresented: $showShare) {
             if let backupURL {
                 ShareSheet(items: [backupURL])
+            }
+        }
+        .sheet(isPresented: $showWorkoutSheet) {
+            NavigationStack {
+                VStack(spacing: 16) {
+                    Picker("Type", selection: $workoutTypeIndex) {
+                        Text("Walking").tag(0)
+                        Text("Running").tag(1)
+                        Text("Cycling").tag(2)
+                        Text("Strength").tag(3)
+                    }
+                    .pickerStyle(.segmented)
+                    Stepper("Duration: \(workoutMinutes) min", value: $workoutMinutes, in: 5...180, step: 5)
+                    Button("Save workout") {
+                        let types: [HKWorkoutActivityType] = [.walking, .running, .cycling, .traditionalStrengthTraining]
+                        let type = types[workoutTypeIndex]
+                        Task {
+                            let ok = await model.saveWorkoutToHealthKit(activityType: type, durationMinutes: workoutMinutes)
+                            healthWriteStatus = ok ? "Workout saved." : "Could not save workout."
+                            showWorkoutSheet = false
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle(compact: true))
+                }
+                .padding()
+                .navigationTitle("Log workout")
             }
         }
         .confirmationDialog(
@@ -86,6 +118,8 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Header
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("YOUR APP")
@@ -101,6 +135,8 @@ struct SettingsView: View {
                 .padding(.top, 2)
         }
     }
+
+    // MARK: - Ring
 
     private var ringCard: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -302,6 +338,8 @@ struct SettingsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
+    // MARK: - Goals
+
     private var goalsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionTitle(eyebrow: "Daily goals", title: "Your targets")
@@ -356,16 +394,20 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    private var fieldLabel(_ text: String) -> some View {
+    // MARK: - Profile
+
+    private func fieldLabel(_ text: String) -> some View {
         Text(text.uppercased())
             .font(.system(size: 10.5, weight: .bold))
             .tracking(1.2)
             .foregroundStyle(Palette.muted)
     }
 
+    // MARK: - Preferences
+
     private var preferencesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(eyebrow: "Your app", title: "Preferences")
+            SectionTitle(eyebrow: "App", title: "Preferences")
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Temperature unit")
                 Picker("Temperature unit", selection: $model.settings.temperatureUnit) {
@@ -377,6 +419,66 @@ struct SettingsView: View {
         }
         .card(padding: 18)
     }
+
+    // MARK: - Health write-back
+
+    private var healthCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(eyebrow: "Apple Health", title: "Save to Health")
+            if !model.settings.healthWriteConsentGiven {
+                Text("Allow Halo Progress to write water intake, weight, and workouts to Apple Health.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Palette.muted)
+                    .lineSpacing(2.5)
+                Button("I understand and agree") {
+                    model.settings.healthWriteConsentGiven = true
+                }
+                .buttonStyle(PrimaryButtonStyle(compact: true))
+            } else {
+                if let status = healthWriteStatus {
+                    Text(status)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(Palette.ink2)
+                }
+                HStack(spacing: 8) {
+                    Button {
+                        Task {
+                            let ok = await model.saveWaterToHealthKit()
+                            healthWriteStatus = ok ? "Water saved." : "Could not save water."
+                        }
+                    } label: {
+                        Label("Save water", systemImage: "drop.fill")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
+
+                    Button {
+                        Task {
+                            let ok = await model.saveWeightToHealthKit()
+                            healthWriteStatus = ok ? "Weight saved." : "Could not save weight."
+                        }
+                    } label: {
+                        Label("Save weight", systemImage: "scalemass.fill")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(compact: true))
+                }
+                Button {
+                    showWorkoutSheet = true
+                } label: {
+                    Label("Log workout", systemImage: "figure.run")
+                }
+                .buttonStyle(SecondaryButtonStyle(compact: true))
+
+                Button("Revoke Health write access") {
+                    model.settings.healthWriteConsentGiven = false
+                    healthWriteStatus = nil
+                }
+                .buttonStyle(DangerButtonStyle())
+            }
+        }
+        .card(padding: 18)
+    }
+
+    // MARK: - Reminders
 
     private var remindersCard: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -435,14 +537,14 @@ struct SettingsView: View {
                     DatePicker("", selection: Binding(
                         get: {
                             var c = DateComponents()
-                            c.hour = model.settings.bedtimeHour
-                            c.minute = model.settings.bedtimeMinute
+                            c.hour = model.settings.moveHour
+                            c.minute = model.settings.moveMinute
                             return Calendar.current.date(from: c) ?? Date()
                         },
                         set: { date in
                             let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
-                            model.settings.bedtimeHour = comps.hour ?? 22
-                            model.settings.bedtimeMinute = comps.minute ?? 0
+                            model.settings.moveHour = comps.hour ?? 12
+                            model.settings.moveMinute = comps.minute ?? 0
                         }
                     ), displayedComponents: .hourAndMinute)
                     .labelsHidden()
@@ -513,9 +615,11 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
+    // MARK: - Data
+
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 11) {
-            SectionTitle(eyebrow: "Daily goals", title: "Backup")
+            SectionTitle(eyebrow: "Your data", title: "Backup")
             Text("Your logs stay in this app on this iPhone. Export a backup file to keep a separate copy of your real logs and settings.")
                 .font(.system(size: 12.5))
                 .foregroundStyle(Palette.muted)
@@ -553,7 +657,6 @@ struct SettingsView: View {
                 }
                 .buttonStyle(SecondaryButtonStyle(compact: true))
             } else {
-                Binding? no
                 Button {
                     model.loadDemo()
                 } label: {
@@ -572,8 +675,10 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
+    // MARK: - Links
+
     private var linksCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             SectionTitle(eyebrow: "Help", title: "Privacy and support")
             Link(destination: URL(string: "https://darkskull2071.github.io/halo-progress-ios/privacy.html")!) {
                 linkRow(icon: "hand.raised.fill", title: "Privacy policy", tint: Palette.active, background: Color(hex: 0xE5EFE0))
@@ -586,6 +691,30 @@ struct SettingsView: View {
         }
         .card(padding: 18)
     }
+
+    private func linkRow(icon: String, title: String, tint: Color, background: Color) -> some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(background)
+                    .frame(width: 34, height: 34)
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tint)
+            }
+            Text(title)
+                .font(.system(size: 13.5, weight: .bold))
+                .foregroundStyle(Palette.ink)
+            Spacer()
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.muted.opacity(0.6))
+        }
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: - About
 
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
