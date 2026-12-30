@@ -635,6 +635,8 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
+    // MARK: - Data
+
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 11) {
             SectionTitle(eyebrow: "Your data", title: "Backup")
@@ -642,16 +644,6 @@ struct SettingsView: View {
                 .font(.system(size: 12.5))
                 .foregroundStyle(Palette.muted)
                 .lineSpacing(2.5)
-
-            Button {
-                if let url = model.exportBackupURL() {
-                    backupURL = url
-                    showShare = true
-                }
-            } label: {
-                Label("Export backup", systemImage: "square.and.arrow.up")
-            }
-            .buttonStyle(SecondaryButtonStyle(compact: true))
 
             Button {
                 if let url = model.exportCSVURL() {
@@ -692,6 +684,8 @@ struct SettingsView: View {
         }
         .card(padding: 18)
     }
+
+    // MARK: - Links
 
     private var linksCard: some View {
         VStack(alignment: .leading, spacing: 0) {
