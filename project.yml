@@ -46,6 +46,8 @@ targets:
         NSBluetoothAlwaysUsageDescription: "Halo Progress uses Bluetooth to connect to your ring and sync its readings."
         NSHealthShareUsageDescription: "Halo Progress reads steps, sleep, and heart rate from Apple Health to supplement your ring data."
         NSUserNotificationsUsageDescription: "Halo Progress sends a daily morning summary of your sleep and recovery."
+        NSSpeechRecognitionUsageDescription: "Halo Progress uses speech recognition for hands-free voice coaching."
+        NSMicrophoneUsageDescription: "Halo Progress uses the microphone for voice coaching."
         VersionManifestURL: "https://raw.githubusercontent.com/Darkskull2071/halo-progress-ios/main/version.json"
         UpdateDownloadURL: "https://testflight.apple.com/join/REPLACE_WITH_YOUR_CODE"
         AIChatBackendURL: "https://halo-progress-ios-fs4w.vercel.app/api/chat"
