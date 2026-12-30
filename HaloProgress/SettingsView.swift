@@ -44,6 +44,18 @@ struct SettingsView: View {
                 dataCard
                 linksCard
                 aboutCard
+                Button {
+                    var clean = model.settings.sanitized()
+                    clean.onboarded = false
+                    clean.hasSignedIn = false
+                    clean.name = ""
+                    model.settings = clean
+                } label: {
+                    Label("Log out", systemImage: "rectangle.portrait.and.arrow.right")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(DangerButtonStyle())
+                .padding(.top, 4)
                 Text("Progress, not perfection.")
                     .font(.system(size: 13.5, weight: .regular, design: .serif))
                     .italic()
@@ -723,15 +735,6 @@ struct SettingsView: View {
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Button("Log out") {
-                    var clean = model.settings.sanitized()
-                    clean.onboarded = false
-                    clean.hasSignedIn = false
-                    clean.name = ""
-                    model.settings = clean
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Palette.danger)
                 Spacer()
                 Text("v\(appVersion)")
                     .font(.system(size: 10.5, weight: .bold))
