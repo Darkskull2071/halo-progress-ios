@@ -8,8 +8,9 @@ private struct DangerButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.danger)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(Palette.danger.opacity(0.06))
+            .background(Palette.dangerSoft)
             .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Palette.danger.opacity(0.35), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
@@ -103,8 +104,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Header
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("YOUR APP")
@@ -120,8 +119,6 @@ struct SettingsView: View {
                 .padding(.top, 2)
         }
     }
-
-    // MARK: - Ring
 
     private var ringCard: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -331,8 +328,6 @@ struct SettingsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
-    // MARK: - Goals
-
     private var goalsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionTitle(eyebrow: "Daily goals", title: "Your targets")
@@ -387,16 +382,12 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    // MARK: - Profile
-
     private func fieldLabel(_ text: String) -> some View {
         Text(text.uppercased())
             .font(.system(size: 10.5, weight: .bold))
             .tracking(1.2)
             .foregroundStyle(Palette.muted)
     }
-
-    // MARK: - Preferences
 
     private var preferencesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -412,8 +403,6 @@ struct SettingsView: View {
         }
         .card(padding: 18)
     }
-
-    // MARK: - Logging
 
     private var remindersCard: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -550,8 +539,6 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    // MARK: - Data
-
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 11) {
             SectionTitle(eyebrow: "Your data", title: "Backup")
@@ -600,8 +587,6 @@ struct SettingsView: View {
         .card(padding: 18)
     }
 
-    // MARK: - Links
-
     private var linksCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionTitle(eyebrow: "Help", title: "Privacy and support")
@@ -639,8 +624,6 @@ struct SettingsView: View {
         .contentShape(Rectangle())
     }
 
-    // MARK: - About
-
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -650,10 +633,6 @@ struct SettingsView: View {
                     .tracking(0.6)
                     .foregroundStyle(Palette.muted)
             }
-            Text("An independent personal tracker for Halo Ring 4. It is not connected to Halo or Coolwear and does not give medical advice.")
-                .font(.system(size: 12))
-                .foregroundStyle(Palette.muted)
-                .lineSpacing(2.5)
             Text("Bluetooth support is based on public notes from the PulseLoop project. Readings from the ring can be estimates.")
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)

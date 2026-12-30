@@ -44,7 +44,7 @@ enum Palette {
     static let ringSleep = Color(hex: 0x9DBBDA)
     static let ringSteps = Color(hex: 0xEE9D78)
     static let ringRecovery = Color(hex: 0xA6C79B)
-    static let danger = Color(hex: 0xA93F37)
+    static let danger = Color.adaptive(light: 0xA93F37, dark: 0xE07A72)
     static let dangerSoft = Color.adaptive(light: 0xF8E5E2, dark: 0x3A201E)
 }
 
@@ -183,7 +183,6 @@ struct DailyRingsView: View {
         ZStack {
             Circle()
                 .stroke(Palette.cream.opacity(0.12), lineWidth: line)
-                .frame(width: radius * 2, height: radius * 2)
             if let pct {
                 Circle()
                     .trim(from: 0, to: max(0.001, min(1, pct)))
@@ -214,10 +213,4 @@ struct SectionTitle: View {
 
 struct RingDot: View {
     let color: Color
-
-    var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 7, height: 7)
-    }
 }
