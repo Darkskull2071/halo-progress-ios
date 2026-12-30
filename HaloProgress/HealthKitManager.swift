@@ -12,12 +12,30 @@ final class HealthKitManager: ObservableObject {
         return types
     }()
 
+    private let shareTypes: Set<HKSampleType> = {
+        var types: Set<HKSampleType> = []
+        if let t = HKQuantityType.quantityType(forIdentifier: .dietaryWater) { types.insert(t) }
+        if let t = HKQuantityType.quantityType(forIdentifier: .bodyMass) { types.insert(t) }
+        types.insert(HKObjectType.workoutType())
+        return types
+    }()
+
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     func requestAuthorization() async -> Bool {
         guard isAvailable else { return false }
         do {
             try await store.requestAuthorization(toShare: [], read: readTypes)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func requestWriteAuthorization() async -> Bool {
+        guard isAvailable else { return false }
+        do {
+            try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
             return true
         } catch {
             return false
@@ -69,6 +87,45 @@ final class HealthKitManager: ObservableObject {
                 cont.resume(returning: Int(bpm))
             }
             store.execute(q)
+        }
+    }
+
+    func saveWater(glasses: Int) async -> Bool {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .dietaryWater) else { return false }
+        let quantity = HKQuantity(unit: .literUnit(with: .milli), doubleValue: Double(glasses) * 250.0)
+        let sample = HKQuantitySample(type: type, quantity: quantity, start: Date(), end: Date())
+        do {
+            try await store.save(sample)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func saveWeight(kg: Int) async -> Bool {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .bodyMass) else { return false }
+        let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: Double(kg))
+        let sample = HKQuantitySample(type: type, quantity: quantity, start: Date(), end: Date())
+        do {
+            try await store.save(sample)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func saveWorkout(activityType: HKWorkoutActivityType, durationMinutes: Int, startDate: Date = Date()) async -> Bool {
+        let end = startDate.addingTimeInterval(TimeInterval(durationMinutes * 60))
+        let config = HKWorkoutConfiguration()
+        config.activityType = activityType
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: nil)
+        do {
+            try await builder.beginCollection(at: startDate)
+            try await builder.endCollection(at: end)
+            _ = try await builder.finishWorkout()
+            return true
+        } catch {
+            return false
         }
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import HealthKit
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -138,6 +139,25 @@ final class AppModel: ObservableObject {
             updatedAt: Date()
         )
         data.save()
+    }
+
+    func saveWaterToHealthKit() async -> Bool {
+        guard settings.healthWriteConsentGiven else { return false }
+        _ = await healthKit.requestWriteAuthorization()
+        let glasses = todayLog?.waterGlasses ?? 0
+        return await healthKit.saveWater(glasses: glasses)
+    }
+
+    func saveWeightToHealthKit() async -> Bool {
+        guard settings.healthWriteConsentGiven else { return false }
+        _ = await healthKit.requestWriteAuthorization()
+        return await healthKit.saveWeight(kg: settings.weightKg)
+    }
+
+    func saveWorkoutToHealthKit(activityType: HKWorkoutActivityType, durationMinutes: Int) async -> Bool {
+        guard settings.healthWriteConsentGiven else { return false }
+        _ = await healthKit.requestWriteAuthorization()
+        return await healthKit.saveWorkout(activityType: activityType, durationMinutes: durationMinutes)
     }
 
     private func applyRing(_ aggregates: [RingAggregate]) {
