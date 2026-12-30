@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: Int, opacity: Double = 1) {
@@ -7,24 +8,34 @@ extension Color {
         let blue = Double(hex & 0xFF) / 255.0
         self.init(.sRGB, red: red, green: green, blue: blue, opacity: opacity)
     }
+
+    static func adaptive(light: Int, dark: Int) -> Color {
+        Color(UIColor { trait in
+            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            let red = Double((hex >> 16) & 0xFF) / 255.0
+            let green = Double((hex >> 8) & 0xFF) / 255.0
+            let blue = Double(hex & 0xFF) / 255.0
+            return UIColor(red: red, green: green, blue: blue, alpha: 1)
+        })
+    }
 }
 
 enum Palette {
-    static let background = Color(hex: 0xF5EFE5)
-    static let surface = Color(hex: 0xFCF9F4)
-    static let surface2 = Color(hex: 0xF5EFE6)
-    static let ink = Color(hex: 0x1D2B24)
-    static let ink2 = Color(hex: 0x3D4A42)
-    static let muted = Color(hex: 0x636A63)
-    static let line = Color(hex: 0xE5DCCF)
-    static let lineStrong = Color(hex: 0xD7CCBC)
-    static let forest = Color(hex: 0x1F3329)
-    static let forest2 = Color(hex: 0x2B4739)
+    static let background = Color.adaptive(light: 0xF5EFE5, dark: 0x151A17)
+    static let surface = Color.adaptive(light: 0xFCF9F4, dark: 0x202622)
+    static let surface2 = Color.adaptive(light: 0xF5EFE6, dark: 0x2A312C)
+    static let ink = Color.adaptive(light: 0x1D2B24, dark: 0xEAE4D8)
+    static let ink2 = Color.adaptive(light: 0x3D4A42, dark: 0xC9C3B6)
+    static let muted = Color.adaptive(light: 0x636A63, dark: 0x9AA096)
+    static let line = Color.adaptive(light: 0xE5DCCF, dark: 0x343C36)
+    static let lineStrong = Color.adaptive(light: 0xD7CCBC, dark: 0x464E48)
+    static let forest = Color.adaptive(light: 0x1F3329, dark: 0x8FB89A)
+    static let forest2 = Color.adaptive(light: 0x2B4739, dark: 0x6F9A7E)
     static let cream = Color(hex: 0xFBF6EC)
     static let gold = Color(hex: 0xDCB56C)
     static let goldStrong = Color(hex: 0xB07C2D)
     static let goldInk = Color(hex: 0x6B4D1D)
-    static let goldSoft = Color(hex: 0xF4E5C8)
+    static let goldSoft = Color.adaptive(light: 0xF4E5C8, dark: 0x3A3322)
     static let sleep = Color(hex: 0x6F93B7)
     static let steps = Color(hex: 0xD9815B)
     static let active = Color(hex: 0x76996D)
@@ -34,6 +45,7 @@ enum Palette {
     static let ringSteps = Color(hex: 0xEE9D78)
     static let ringRecovery = Color(hex: 0xA6C79B)
     static let danger = Color(hex: 0xA93F37)
+    static let dangerSoft = Color.adaptive(light: 0xF8E5E2, dark: 0x3A201E)
 }
 
 struct ScreenBackground: View {
@@ -148,7 +160,7 @@ struct DailyRingsView: View {
             ring(pct: progress.recoveryPct, radius: 40, line: 17, color: Palette.ringRecovery)
             VStack(spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text("\(progress.overall)")
+                    Text(String(progress.overall))
                         .font(.system(size: 46, weight: .regular, design: .serif))
                         .foregroundStyle(Palette.cream)
                     Text("%")
