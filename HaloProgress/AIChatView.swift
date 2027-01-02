@@ -30,13 +30,8 @@ struct AIChatView: View {
     private let storageKey = "haloProgress.chatMessages.v1"
     private let lastReplyKey = "haloProgress.lastCoachReply.v1"
 
-    private var backendURL: URL? {
-        if let value = Bundle.main.object(forInfoDictionaryKey: "AIChatBackendURL") as? String,
-           let url = URL(string: value), !value.isEmpty {
-            return url
-        }
-        return nil
-    }
+    @State private var serverStatus = "Friday • connecting…"
+    @State private var pairingToken = ""
 
     var body: some View {
         NavigationStack {
@@ -47,7 +42,7 @@ struct AIChatView: View {
                     chatContent
                 }
             }
-            .navigationTitle("Coach")
+            .navigationTitle("Friday Coach")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showVoiceCoach = true } label: {
@@ -63,6 +58,14 @@ struct AIChatView: View {
         .onAppear {
             loadMessages()
             startMonitor()
+            Task {
+                serverStatus = await FridayCoach.autoConnect()
+                let shared = await FridayCoach.history()
+                if !shared.isEmpty {
+                    messages = shared.map { ChatMessage(role: $0.role, text: $0.text) }
+                    persistMessages()
+                }
+            }
         }
         .onDisappear { monitor.cancel() }
     }
@@ -74,7 +77,7 @@ struct AIChatView: View {
                 .foregroundStyle(.secondary)
             Text("Health data sharing")
                 .font(.title2.bold())
-            Text("To answer your questions, the Coach sends your recent ring data (sleep, steps, heart rate, HRV, and goals) to a secure AI service (Groq). Your data is not stored by the service beyond the request.")
+            Text("Friday is your coach. To answer, she sends your recent ring data (sleep, steps, heart rate, HRV, and goals) to your home server brain — same Friday memory/persona as your other apps.")
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -91,6 +94,23 @@ struct AIChatView: View {
 
     private var chatContent: some View {
         VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text(serverStatus).font(.caption).foregroundStyle(.secondary)
+                if !FridayCoach.hasToken {
+                    HStack {
+                        SecureField("Server pairing token", text: $pairingToken)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                        Button("Pair") {
+                            let t = pairingToken; pairingToken = ""
+                            Task {
+                                do { try await FridayCoach.pair(token: t); serverStatus = await FridayCoach.autoConnect() }
+                                catch { serverStatus = "Friday pairing failed — check token" }
+                            }
+                        }
+                    }
+                }
+            }.padding(.horizontal).padding(.top, 8)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -196,48 +216,25 @@ struct AIChatView: View {
             }
         } catch {
             await MainActor.run {
-                errorMessage = "Could not reach the coach. Check your connection."
+                errorMessage = "Friday server brain unreachable, sir. Pair in Coach if needed — no local fallback."
                 isSending = false
             }
         }
     }
 
     private func fetchReply() async throws -> String {
-        guard let url = backendURL else { throw URLError(.badURL) }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 30
-
         let log = model.todayLog
-        let context: [String: Any] = [
-            "sleepMinutes": log?.sleepMinutes ?? NSNull(),
-            "deepSleepMinutes": log?.deepSleepMinutes ?? NSNull(),
-            "steps": log?.steps ?? NSNull(),
-            "restingHeartRate": log?.restingHeartRate ?? NSNull(),
-            "hrv": log?.hrv ?? NSNull(),
-            "spo2": log?.spo2 ?? NSNull(),
-            "skinTempC": log?.skinTempC ?? NSNull(),
-            "stress": log?.stress ?? NSNull(),
-            "stepGoal": model.settings.stepGoal,
-            "sleepGoalHours": model.settings.sleepGoalHours,
-        ]
-
-        let body: [String: Any] = [
-            "messages": messages.map { ["role": $0.role, "content": $0.text] },
-            "context": context,
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, _) = try await URLSession.shared.data(for: request)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw URLError(.cannotParseResponse)
-        }
-        if let reply = json["reply"] as? String { return reply }
-        if let error = json["error"] as? String {
-            throw NSError(domain: "AIChat", code: 0, userInfo: [NSLocalizedDescriptionKey: error])
-        }
-        throw URLError(.cannotParseResponse)
+        var parts: [String] = []
+        if let v = log?.sleepMinutes { parts.append("sleep \(v)m") }
+        if let v = log?.deepSleepMinutes { parts.append("deep \(v)m") }
+        if let v = log?.steps { parts.append("steps \(v)/\(model.settings.stepGoal)") }
+        if let v = log?.restingHeartRate { parts.append("resting HR \(v)") }
+        if let v = log?.hrv { parts.append("HRV \(v)") }
+        if let v = log?.spo2 { parts.append("SpO2 \(v)") }
+        if let v = log?.stress { parts.append("stress \(v)") }
+        parts.append("sleep goal \(model.settings.sleepGoalHours)h")
+        let lastUser = messages.last(where: { $0.role == "user" })?.text ?? ""
+        return try await FridayCoach.chat(message: lastUser, healthContext: parts.joined(separator: ", "))
     }
 
     private func loadMessages() {
@@ -245,7 +242,7 @@ struct AIChatView: View {
            let decoded = try? JSONDecoder().decode([ChatMessage].self, from: data) {
             messages = decoded
         } else {
-            messages = [ChatMessage(role: "assistant", text: "Hi! Ask me anything about your ring data or your day.")]
+            messages = [ChatMessage(role: "assistant", text: "Right away, sir. Ask me about your ring data or your day.")]
         }
         lastReply = UserDefaults.standard.string(forKey: lastReplyKey)
     }

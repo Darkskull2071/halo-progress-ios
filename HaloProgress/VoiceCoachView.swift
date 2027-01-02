@@ -17,11 +17,7 @@ struct VoiceCoachView: View {
     @State private var audioRouteName = ""
     @State private var routeObserver: NSObjectProtocol?
 
-    private var backendURL: URL? {
-        if let value = Bundle.main.object(forInfoDictionaryKey: "AIChatBackendURL") as? String,
-           let url = URL(string: value), !value.isEmpty { return url }
-        return nil
-    }
+    @State private var audioPlayer: AVAudioPlayer?
 
     var body: some View {
         NavigationStack {
@@ -69,7 +65,7 @@ struct VoiceCoachView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding()
-                .navigationTitle("Voice Coach")
+                .navigationTitle("Friday Voice Coach")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Speak reply") { speak(reply) }
@@ -100,7 +96,7 @@ struct VoiceCoachView: View {
                 .foregroundStyle(.secondary)
             Text("Health data sharing")
                 .font(.title2.bold())
-            Text("To answer your questions, the Voice Coach sends your recent ring data (sleep, steps, heart rate, HRV, and goals) to a secure AI service (Groq). Your data is not stored by the service beyond the request.")
+            Text("Friday is your voice coach. She sends your recent ring data to your home server brain — same Friday memory/persona/voice as your other apps.")
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -200,51 +196,34 @@ struct VoiceCoachView: View {
                 speak(r)
             }
         } catch {
-            await MainActor.run { errorMessage = "Could not reach the coach." }
+            await MainActor.run { errorMessage = "Friday server brain unreachable, sir." }
         }
     }
 
     private func fetchReply(for text: String) async throws -> String {
-        guard let url = backendURL else { throw URLError(.badURL) }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 30
-
         let log = model.todayLog
-        let context: [String: Any] = [
-            "sleepMinutes": log?.sleepMinutes ?? NSNull(),
-            "deepSleepMinutes": log?.deepSleepMinutes ?? NSNull(),
-            "steps": log?.steps ?? NSNull(),
-            "restingHeartRate": log?.restingHeartRate ?? NSNull(),
-            "hrv": log?.hrv ?? NSNull(),
-            "spo2": log?.spo2 ?? NSNull(),
-            "skinTempC": log?.skinTempC ?? NSNull(),
-            "stress": log?.stress ?? NSNull(),
-            "stepGoal": model.settings.stepGoal,
-            "sleepGoalHours": model.settings.sleepGoalHours,
-        ]
-        let body: [String: Any] = [
-            "messages": [["role": "user", "content": text]],
-            "context": context,
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, _) = try await URLSession.shared.data(for: request)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw URLError(.cannotParseResponse)
-        }
-        if let r = json["reply"] as? String { return r }
-        if let e = json["error"] as? String {
-            throw NSError(domain: "VoiceCoach", code: 0, userInfo: [NSLocalizedDescriptionKey: e])
-        }
-        throw URLError(.cannotParseResponse)
+        var parts: [String] = []
+        if let v = log?.sleepMinutes { parts.append("sleep \(v)m") }
+        if let v = log?.steps { parts.append("steps \(v)/\(model.settings.stepGoal)") }
+        if let v = log?.restingHeartRate { parts.append("resting HR \(v)") }
+        if let v = log?.hrv { parts.append("HRV \(v)") }
+        if let v = log?.stress { parts.append("stress \(v)") }
+        return try await FridayCoach.chat(message: text, healthContext: parts.joined(separator: ", "))
     }
 
     private func speak(_ text: String) {
         guard !text.isEmpty else { return }
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        synthesizer.speak(utterance)
+        Task {
+            if let audio = await FridayCoach.speakData(text: text),
+               let player = try? AVAudioPlayer(data: audio) {
+                await MainActor.run { audioPlayer = player; player.play() }
+                return
+            }
+            await MainActor.run {
+                let utterance = AVSpeechUtterance(string: text)
+                utterance.voice = AVSpeechSynthesisVoice(language: "en-IE") ?? AVSpeechSynthesisVoice(language: "en-US")
+                synthesizer.speak(utterance)
+            }
+        }
     }
 }
